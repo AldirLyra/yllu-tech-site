@@ -5,16 +5,17 @@ const sai = k => 1 - (1 - k) ** 3;
 const pula = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 const COR = {mar:'#091b47', sol:'#fed502', azul:'#2456e6', gelo:'#e4edff', fundo:'#12349b', w:'#ffffff'};
 
-function criaMundo(cv) {
-  const T = THREE, rend = new T.WebGLRenderer({canvas:cv, antialias:true, powerPreference:'high-performance'});
+/* estúdio e ferramentas de modelagem, usados pelo filme e pelas cenas das dores */
+function oficina(cv, {alfa = false, sombra:sombraPx = 2048, carregou = () => {}} = {}) {
+  const T = THREE, rend = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:alfa, powerPreference:'high-performance'});
   rend.shadowMap.enabled = true; rend.shadowMap.type = T.PCFSoftShadowMap;
-  const cena = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .5, 400); cena.background = new T.Color(COR.mar);
+  const cena = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .5, 400); if (!alfa) cena.background = new T.Color(COR.mar);
 
   /* estúdio: um céu claro com duas luzes grandes, para o plástico ter brilho */
   { const e = new T.Scene(), g = new T.SphereGeometry(20, 24, 12); e.add(new T.Mesh(g, new T.MeshBasicMaterial({color:0x8d98b8, side:T.BackSide})));
     for (const [x, y, z, w, h] of [[-7, 9, 8, 9, 5], [9, 6, 5, 4, 8]]) { const p = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({color:0xffffff, side:T.DoubleSide})); p.material.color.multiplyScalar(5); p.position.set(x, y, z); p.lookAt(0, 0, 0); e.add(p); }
     cena.environment = new T.PMREMGenerator(rend).fromScene(e, .03).texture; }
-  const luz = new T.DirectionalLight(0xffffff, 2.1); luz.castShadow = true; luz.shadow.mapSize.set(2048, 2048); luz.shadow.radius = 7; luz.shadow.bias = -.0006; luz.shadow.normalBias = .03;
+  const luz = new T.DirectionalLight(0xffffff, 2.1); luz.castShadow = true; luz.shadow.mapSize.set(sombraPx, sombraPx); luz.shadow.radius = 7; luz.shadow.bias = -.0006; luz.shadow.normalBias = .03;
   Object.assign(luz.shadow.camera, {left:-15, right:15, top:15, bottom:-15, near:1, far:70}); const frente = new T.DirectionalLight(0xffffff, .95); cena.add(luz, luz.target, frente, frente.target);
   const chao = new T.Mesh(new T.PlaneGeometry(700, 160), new T.ShadowMaterial({color:0x030b24, opacity:.3})); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
 
@@ -28,8 +29,13 @@ function criaMundo(cv) {
   const letra = (x, t, px, py, tam, cor, peso = 600, al = 'left') => { x.font = `${peso} ${tam}px "Inter Tight",Inter,Arial,sans-serif`; x.fillStyle = cor; x.textAlign = al; x.fillText(t, px, py); };
   const cheio = (x, cor, w, h) => { x.fillStyle = cor; x.fillRect(0, 0, w, h); };
   const pilula = (x, a, b, w, h, r, cor) => { x.fillStyle = cor; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
-  const foto = u => { const t = new T.TextureLoader().load(u, () => { sujo = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const foto = u => { const t = new T.TextureLoader().load(u, carregou); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  return {T, rend, cena, cam, luz, frente, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula, foto};
+}
+
+function criaMundo(cv) {
   let sujo = true;
+  const {T, rend, cena, cam, luz, frente, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula, foto} = oficina(cv, {carregou:() => { sujo = true; }});
 
   /* ---- letras do logo, a partir do mesmo SVG do cabeçalho ---- */
   const K = .022, lx = x => (x - 278) * K, ly = y => (229 - y) * K + 1.12;

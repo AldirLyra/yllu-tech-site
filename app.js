@@ -56,18 +56,41 @@ const passeia = () => {
 };
 addEventListener('scroll', () => requestAnimationFrame(passeia), {passive:true}); passeia();
 
-/* ---- dores ---- */
-const dorB = $$('.lista h3 button'), bola = $('.bola'); let dor = 0;
-const painel = b => $('#' + b.getAttribute('aria-controls'));
-const ajeita = () => { const b = dorB[dor], c = getComputedStyle(b); bola.style.transform = `translateY(${b.offsetTop + parseFloat(c.paddingTop) + parseFloat(c.lineHeight) / 2}px)`; };
+/* ---- dores: a cena 3D conta o problema e a solução, depois passa para a próxima ---- */
+const dores = $('.dores'), dorB = $$('.lista h3 button'), bola = $('.bola'), ptos = $$('.pts i'), curas = $$('.cura'); let dor = -1, cenas = null, desde = 0, mao = false, naTela = false, mdx = 0;
+const estreito = matchMedia('(max-width:820px),(orientation:portrait)');
+const ajeita = () => { const b = dorB[Math.max(0, dor)], c = getComputedStyle(b); bola.style.transform = `translateY(${b.offsetTop + parseFloat(c.paddingTop) + parseFloat(c.lineHeight) / 2}px)`; };
+dorB.forEach(b => { b.innerHTML = b.textContent.split(' ').map(p => `<span class="pl">${p}</span>`).join(' '); });
 const abreDor = i => {
-  const y = dorB[i].getBoundingClientRect().top; dor = i;
-  dorB.forEach((b, n) => { b.setAttribute('aria-expanded', n === i); painel(b).hidden = n !== i; });
-  scrollBy({top:dorB[i].getBoundingClientRect().top - y, behavior:'instant'}); /* no celular, a linha tocada não sai do lugar */
+  i = (i + dorB.length) % dorB.length; if (i === dor) { desde = performance.now(); return; } const antesDe = dor; dor = i; desde = performance.now(); dores.dataset.cor = i;
+  dorB.forEach((b, n) => { const s = n === i; b.setAttribute('aria-expanded', s); b.closest('li').classList.toggle('on', s); curas[n].classList.toggle('on', s); ptos[n].classList.toggle('on', s); });
   ajeita(); bola.classList.remove('pula'); void bola.offsetWidth; bola.classList.add('pula');
+  if (antesDe >= 0 && !REDUZ) dorB[i].querySelectorAll('.pl').forEach((p, n) => p.animate([{transform:'translateY(.7em) rotate(6deg)', opacity:0}, {transform:'translateY(-.08em)', opacity:1, offset:.7}, {transform:'none', opacity:1}], {duration:460, delay:n * 45, easing:'cubic-bezier(.2,.8,.2,1)', fill:'backwards'}));
 };
-dorB.forEach((b, i) => { b.onclick = () => { if (i !== dor) abreDor(i); }; painel(b).hidden = i !== 0; });
-new ResizeObserver(ajeita).observe($('.lista')); ajeita();
+const escolhe = i => { mao = true; abreDor(i); };
+dorB.forEach((b, i) => { b.onclick = () => escolhe(i); });
+$$('[data-passo]').forEach(b => { b.onclick = () => escolhe(dor + +b.dataset.passo); });
+{ let x0 = null, y0 = 0; const p = $('.palco'); p.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true}); p.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - y0) * 1.4) escolhe(dor + (dx < 0 ? 1 : -1)); }, {passive:true});
+  if (matchMedia('(hover:hover)').matches && !REDUZ) dores.addEventListener('pointermove', e => { mdx = e.clientX / innerWidth * 2 - 1; }); }
+abreDor(0); new ResizeObserver(ajeita).observe($('.lista'));
+let gx = 0;
+const rodaCena = t => {
+  if (!naTela) return; requestAnimationFrame(rodaCena); let q = (t - desde) / 1000;
+  if (!REDUZ && !mao && q > TEMPO && !dores.contains(document.activeElement)) { abreDor(dor + 1); q = 0; }
+  gx += (mdx - gx) * .06; cenas.desenha(dor, REDUZ ? 6.2 : mao || q < TEMPO ? q : TEMPO + (q - TEMPO), gx);
+};
+const chegou = new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting) { naTela = false; return; }
+  if (!cenas) { try { cenas = criaCenas($('#cenas')); cenas.medir(); addEventListener('resize', () => cenas.medir()); } catch (x) { document.documentElement.classList.add('sem3d'); console.warn('Sem 3D na seção de dores', x); chegou.disconnect(); return; } }
+  if (!naTela) { naTela = true; desde = performance.now(); requestAnimationFrame(rodaCena); }
+}, {threshold:.12});
+document.fonts.ready.then(() => chegou.observe(dores));
+
+/* ---- comercial: toca sem som quando aparece; o botão liga o som desde o começo ---- */
+const filme = $('#filme'), som = $('#som'); let pausou = false;
+new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!REDUZ && !pausou) filme.play().catch(() => {}); } else filme.pause(); }, {threshold:.35}).observe(filme);
+som.onclick = () => { if (filme.muted || filme.paused) { filme.muted = false; filme.currentTime = 0; pausou = false; filme.play(); som.textContent = 'Tirar o som'; } else { filme.muted = true; som.textContent = 'Ouvir com som'; } };
+filme.onclick = () => { if (filme.paused) { pausou = false; filme.play(); } else { pausou = true; filme.pause(); } };
 
 /* ---- mensagem ---- */
 const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Tráfego pago', 'anúncios para trazer clientes'], ['Vídeo com IA', 'um vídeo comercial com IA'], ['Conserto de sistema', 'ajuda com um sistema que já comecei'], ['Manutenção', 'manutenção mensal'], ['Ainda não sei', '']], quer = new Set(['Site']); let nome = '', mexeu = false;
