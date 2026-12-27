@@ -1,0 +1,75 @@
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* CONTATO: com um número aqui (ex.: '5563900000000'), o botão abre o WhatsApp com a mensagem pronta. */
+const WHATSAPP = '';
+
+/* ---- filme ---- */
+const PARADAS = [2.15, 4.15, 5.85, 7.8], film = $('.film'), topo = $('#topo'), olho = $('#olho'), abas = $$('.abas button'), pino = $('.abas i');
+let mundo = null, s = 0, antes = 0, mx = 0, my = 0, ax = 0, ay = 0, ultimo = '';
+/* [rolagem em telas, tempo do filme]: devagar onde há texto, rápido nas passagens */
+const RITMO = [[0, 0], [.5, .45], [1.2, 1.55], [2.4, 2.6], [2.95, 3.4], [4.25, 4.5], [4.8, 5.3], [6, 6.1], [6.5, 6.66], [8.1, 8.1], [8.7, 8.95], [9.3, 9.6]];
+const troca = (v, de, para) => { const i = Math.max(1, RITMO.findIndex(r => v <= r[de])), a = RITMO[v > 9.6 || RITMO.findIndex(r => v <= r[de]) < 0 ? RITMO.length - 2 : i - 1], b = RITMO[RITMO.indexOf(a) + 1]; return a[para] + (b[para] - a[para]) * seg(v, a[de], b[de]); };
+const telas = () => film.offsetHeight / innerHeight - 1, meta = () => troca(scrollY / innerHeight * (9.3 / telas()), 0, 1);
+const falas = $$('.say').map(el => ({el, t:el.dataset.t.split(',').map(Number), ln:[...el.querySelectorAll('.ln>span')], resto:[...el.children].filter(c => !/^H[12]$/.test(c.tagName))}));
+
+const falar = () => falas.forEach(({el, t:[a, b, c, d], ln, resto}) => {
+  const vis = s > a && s < d; el.style.visibility = vis ? 'visible' : 'hidden'; if (!vis) return;
+  const f = seg(s, c, d), g = (b - a) * .22;
+  ln.forEach((l, n) => l.style.transform = `translateY(${((1 - sai(seg(s, a + g * n, b + g * n))) - f * f) * 118}%)`);
+  resto.forEach((r, n) => { const k = sai(seg(s, a + g * (n + 1), b + g * (n + 1))); r.style.opacity = k * (1 - f); r.style.transform = `translateY(${(1 - k) * 26}px)`; });
+});
+const quadro = t => {
+  requestAnimationFrame(quadro); const dt = Math.min(60, t - antes); antes = t;
+  const m = meta(), perto = scrollY < film.offsetHeight + 40;
+  topo.classList.toggle('solto', !perto || scrollY > film.offsetHeight - topo.offsetHeight);
+  if (!perto) return;
+  const alvo = REDUZ ? [0, ...PARADAS, 9.5].reduce((p, q) => Math.abs(q - m) < Math.abs(p - m) ? q : p) : m;
+  s = REDUZ ? alvo : Math.abs(alvo - s) < .0004 ? alvo : s + (alvo - s) * (1 - Math.exp(-dt / 120));
+  ax += (mx - ax) * .06; ay += (my - ay) * .06;
+  const vivo = !REDUZ && (s > 5.4 && s < 6.6 || s > 6.95 && s < 7.2), chave = [s.toFixed(4), ax.toFixed(3), ay.toFixed(3)].join(); if (!mundo.sujo && chave === ultimo && !vivo) return; ultimo = chave;
+  const r = mundo.desenha(s, ax, ay, REDUZ ? 0 : t / 1000);
+  olho.style.visibility = r.olho ? 'visible' : 'hidden'; if (r.olho) olho.style.clipPath = `circle(${r.olho[2]}px at ${r.olho[0]}px ${r.olho[1]}px)`;
+  topo.classList.toggle('escuro', r.claro); topo.classList.toggle('inverte', r.sol); falar();
+  const p = PARADAS.map((q, i) => i ? seg(s, PARADAS[i - 1] + .5, q - .55) : 0).reduce((x, y) => x + y, 0);
+  pino.style.opacity = s > 1.2 && s < 8.3 ? 1 : 0; pino.style.transform = `translateX(${p * 100}%)`;
+  abas.forEach((b, i) => { const at = s > 1.2 && s < 8.3 && Math.round(p) === i; at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); });
+};
+const irPara = i => scrollTo({top:film.offsetTop + troca(PARADAS[i], 1, 0) / 9.3 * telas() * innerHeight, behavior:'instant'});
+const liga = async () => {
+  try { await Promise.race([Promise.all([document.fonts.load('800 40px "Inter Tight"'), document.fonts.load('600 40px "Inter Tight"'), document.fonts.load('500 40px "Inter Tight"')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
+  try { document.documentElement.classList.add('on'); mundo = criaMundo($('#cena')); mundo.medir(); } catch (e) { document.documentElement.classList.remove('on'); topo.classList.add('solto'); console.warn('Sem 3D neste aparelho', e); return; }
+  let lw = innerWidth; addEventListener('resize', () => { lw = innerWidth; mundo.medir(); });
+  if (matchMedia('(hover:hover)').matches && !REDUZ) addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2; });
+  if (location.hash === '#servicos') irPara(0); else if (location.hash.length > 1) $(location.hash)?.scrollIntoView();
+  s = Math.min(9.6, meta()); requestAnimationFrame(quadro);
+};
+$$('[data-ir]').forEach(b => b.addEventListener('click', e => { if (mundo) { e.preventDefault(); irPara(+b.dataset.ir); } }));
+
+/* ---- projetos e trilho ---- */
+const telasP = $$('.pilha article').map(a => ({a, t:a.querySelector('.tela'), im:a.querySelector('.tela img')})), trilho = $('.trilho'), bolinha = $('.trilho i');
+const passeia = () => {
+  if (REDUZ) return;
+  for (const {a, t, im} of telasP) { const r = a.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue; const prox = a.nextElementSibling?.getBoundingClientRect().top ?? $('#como').getBoundingClientRect().top, k = seg(innerHeight * 1.02 - prox, 0, innerHeight * .8); im.style.transform = `translateY(${-k * Math.min(im.offsetHeight - t.offsetHeight, im.offsetWidth * 1.25)}px)`; }
+  const r = trilho.getBoundingClientRect(), k = seg(innerHeight * .95 - r.top, 0, innerHeight * .75), x = k * (r.width - 52); bolinha.style.transform = `translate(${x}px, ${-Math.abs(Math.sin(k * Math.PI * 4)) * 60 * (1 - k * .5)}px)`;
+};
+addEventListener('scroll', () => requestAnimationFrame(passeia), {passive:true}); passeia();
+
+/* ---- mensagem ---- */
+const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Ainda não sei', '']], quer = new Set(['Site']); let nome = '', mexeu = false;
+$('#chips').innerHTML = OPCOES.map(([n]) => `<button type="button" data-n="${n}">${n}</button>`).join('');
+const mensagem = () => { const l = OPCOES.filter(o => quer.has(o[0]) && o[1]).map(o => o[1]), q = l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0]; return `Oi, yllu! ${nome ? `Meu negócio é ${nome}. ` : ''}${q ? `Quero ${q}. Podemos conversar?` : 'Quero ajuda para descobrir do que preciso. Podemos conversar?'}`; };
+const pinta = () => { $$('#chips button').forEach(b => b.setAttribute('aria-pressed', quer.has(b.dataset.n))); $('#out').textContent = mensagem(); if (WHATSAPP) $('#abre').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem())}`; };
+$('#chips').onclick = e => { const n = e.target.dataset.n; if (!n) return; mexeu = true; if (quer.has(n)) quer.delete(n); else { n === 'Ainda não sei' ? quer.clear() : quer.delete('Ainda não sei'); quer.add(n); } pinta(); };
+$$('[data-quer]').forEach(a => a.addEventListener('click', () => { if (!mexeu) quer.clear(); mexeu = true; quer.delete('Ainda não sei'); quer.add(a.dataset.quer); pinta(); }));
+$('#nome').oninput = e => { nome = e.target.value.trim(); pinta(); };
+$('#copia').onclick = async () => { try { await navigator.clipboard.writeText(mensagem()); $('#tip').textContent = 'Mensagem copiada. Agora abra a conversa e cole.'; } catch { getSelection().selectAllChildren($('#out')); $('#tip').textContent = 'Selecionei o texto. Copie com o teclado ou segurando o dedo.'; } };
+if (WHATSAPP) { $('#copia').hidden = true; $('#tip').textContent = 'A mensagem já vai pronta no WhatsApp.'; }
+pinta(); liga();
+
+/* na prévia: guarda o que foi preenchido quando a página é atualizada */
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({nome, quer:[...quer]}));
+hot?.ready?.(d => { if (d?.nome) { nome = d.nome; $('#nome').value = nome; } if (d?.quer) { quer.clear(); d.quer.forEach(q => quer.add(q)); } pinta(); });
+}
