@@ -56,13 +56,26 @@ const passeia = () => {
 };
 addEventListener('scroll', () => requestAnimationFrame(passeia), {passive:true}); passeia();
 
+/* ---- dores ---- */
+const dorB = $$('.lista h3 button'), bola = $('.bola'); let dor = 0;
+const painel = b => $('#' + b.getAttribute('aria-controls'));
+const ajeita = () => { const b = dorB[dor], c = getComputedStyle(b); bola.style.transform = `translateY(${b.offsetTop + parseFloat(c.paddingTop) + parseFloat(c.lineHeight) / 2}px)`; };
+const abreDor = i => {
+  const y = dorB[i].getBoundingClientRect().top; dor = i;
+  dorB.forEach((b, n) => { b.setAttribute('aria-expanded', n === i); painel(b).hidden = n !== i; });
+  scrollBy({top:dorB[i].getBoundingClientRect().top - y, behavior:'instant'}); /* no celular, a linha tocada não sai do lugar */
+  ajeita(); bola.classList.remove('pula'); void bola.offsetWidth; bola.classList.add('pula');
+};
+dorB.forEach((b, i) => { b.onclick = () => { if (i !== dor) abreDor(i); }; painel(b).hidden = i !== 0; });
+new ResizeObserver(ajeita).observe($('.lista')); ajeita();
+
 /* ---- mensagem ---- */
-const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Ainda não sei', '']], quer = new Set(['Site']); let nome = '', mexeu = false;
+const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Tráfego pago', 'anúncios para trazer clientes'], ['Vídeo com IA', 'um vídeo comercial com IA'], ['Conserto de sistema', 'ajuda com um sistema que já comecei'], ['Manutenção', 'manutenção mensal'], ['Ainda não sei', '']], quer = new Set(['Site']); let nome = '', mexeu = false;
 $('#chips').innerHTML = OPCOES.map(([n]) => `<button type="button" data-n="${n}">${n}</button>`).join('');
 const mensagem = () => { const l = OPCOES.filter(o => quer.has(o[0]) && o[1]).map(o => o[1]), q = l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0]; return `Oi, yllu! ${nome ? `Meu negócio é ${nome}. ` : ''}${q ? `Quero ${q}. Podemos conversar?` : 'Quero ajuda para descobrir do que preciso. Podemos conversar?'}`; };
 const pinta = () => { $$('#chips button').forEach(b => b.setAttribute('aria-pressed', quer.has(b.dataset.n))); $('#out').textContent = mensagem(); if (WHATSAPP) $('#abre').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem())}`; };
 $('#chips').onclick = e => { const n = e.target.dataset.n; if (!n) return; mexeu = true; if (quer.has(n)) quer.delete(n); else { n === 'Ainda não sei' ? quer.clear() : quer.delete('Ainda não sei'); quer.add(n); } pinta(); };
-$$('[data-quer]').forEach(a => a.addEventListener('click', () => { if (!mexeu) quer.clear(); mexeu = true; quer.delete('Ainda não sei'); quer.add(a.dataset.quer); pinta(); }));
+$$('[data-quer]').forEach(a => a.addEventListener('click', () => { if (!mexeu) quer.clear(); mexeu = true; quer.delete('Ainda não sei'); a.dataset.quer.split(',').forEach(q => quer.add(q)); pinta(); }));
 $('#nome').oninput = e => { nome = e.target.value.trim(); pinta(); };
 $('#copia').onclick = async () => { try { await navigator.clipboard.writeText(mensagem()); $('#tip').textContent = 'Mensagem copiada. Agora abra a conversa e cole.'; } catch { getSelection().selectAllChildren($('#out')); $('#tip').textContent = 'Selecionei o texto. Copie com o teclado ou segurando o dedo.'; } };
 if (WHATSAPP) { $('#copia').hidden = true; $('#tip').textContent = 'A mensagem já vai pronta para o (63) 99241‑1073.'; }
