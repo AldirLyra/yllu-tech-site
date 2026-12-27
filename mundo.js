@@ -57,14 +57,15 @@ function oficina(cv, {alfa = false, sombra:sombraPx = 2048, carregou = () => {}}
   const mats = {}, mat = (c, r = .42) => mats[c + r] ||= new T.MeshStandardMaterial({color:c, roughness:r, envMapIntensity:c === COR.w ? 1.05 : .7});
   const sombra = m => { m.castShadow = m.receiveShadow = true; return m; };
   const forma = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; r = Math.min(r, w / 2, h / 2); s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
-  const caixa = (w, h, d, r, c) => { const b = Math.min(.07, d / 3), g = new T.ExtrudeGeometry(forma(w - 2 * b, h - 2 * b, r), {depth:d - 2 * b, bevelSize:b, bevelThickness:b, bevelSegments:3, curveSegments:r > 1 ? 16 : 7}); g.translate(0, 0, b - d / 2); return sombra(new T.Mesh(alisa(g), mat(c))); };
+  const formas = {}, caixa = (w, h, d, r, c) => sombra(new T.Mesh(formas[[w, h, d, r]] ||= solido(w, h, d, r), mat(c)));
+  const solido = (w, h, d, r) => { const b = Math.min(.07, d / 3), g = new T.ExtrudeGeometry(forma(w - 2 * b, h - 2 * b, r), {depth:d - 2 * b, bevelSize:b, bevelThickness:b, bevelSegments:3, curveSegments:r > 1 ? 16 : 7}); g.translate(0, 0, b - d / 2); return alisa(g); };
   /* face desenhada em canvas 2D, colada na frente de uma peça */
   const face = (w, h, r, tex, d) => { const g = new T.ShapeGeometry(forma(w, h, r), 10), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); const m = new T.Mesh(g, new T.MeshBasicMaterial({map:tex})); m.position.z = d / 2 + .015; return m; };
   const pinta = (w, h, fn) => { const c = document.createElement('canvas'), e = 110; c.width = w * e; c.height = h * e; const x = c.getContext('2d'); x.scale(e, e); x.textBaseline = 'middle'; fn(x); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   const letra = (x, t, px, py, tam, cor, peso = 600, al = 'left') => { x.font = `${peso} ${tam}px "Inter Tight",Inter,Arial,sans-serif`; x.fillStyle = cor; x.textAlign = al; x.fillText(t, px, py); };
   const cheio = (x, cor, w, h) => { x.fillStyle = cor; x.fillRect(0, 0, w, h); };
   const pilula = (x, a, b, w, h, r, cor) => { x.fillStyle = cor; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
-  const foto = u => { const t = new T.TextureLoader().load(u, carregou); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const foto = (u, pronta) => { const t = new T.TextureLoader().load(u, () => { pronta(); carregou(); }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   return {T, rend, cena, cam, ilumina, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula, foto};
 }
 
@@ -79,41 +80,50 @@ function criaMundo(cv) {
       while (i < n.length) { if (/[A-Z]/.test(n[i])) c = n[i++]; if (c === 'Z') break; if (c === 'C') { const a = [N(), N(), N(), N(), N(), N()]; X = a[4]; Y = a[5]; sh.bezierCurveTo(lx(a[0]), ly(a[1]), lx(a[2]), ly(a[3]), lx(X), ly(Y)); } else { if (c === 'H') X = N(); else if (c === 'V') Y = N(); else { X = N(); Y = N(); } c === 'M' ? sh.moveTo(lx(X), ly(Y)) : sh.lineTo(lx(X), ly(Y)); } }
       const m = sombra(new T.Mesh(alisa(new T.ExtrudeGeometry(sh, {depth:1.15, bevelSize:.035, bevelThickness:.05, bevelSegments:3, curveSegments:18})), mat(COR.w, .38))); m.position.z = -.62; g.add(m); });
     cena.add(g); return g; };
-  const L1 = letras(0), L2 = letras(200), R = 28.5 * K, PX = lx(507.5), PY = ly(202.5);
+  const L1 = letras(0), L2 = L1.clone(), R = 28.5 * K, PX = lx(507.5), PY = ly(202.5);
 
+  L2.position.x = 200; cena.add(L2);
   const bola = sombra(new T.Mesh(new T.SphereGeometry(R, 48, 32), mat(COR.sol, .3))); bola.receiveShadow = false; cena.add(bola);
   const bola2 = bola.clone(); bola2.position.set(200 + PX, PY, 0); cena.add(bola2);
 
+  /* o que aparece mais adiante na rolagem é montado em etapas, depois do primeiro quadro */
+  const site = new T.Group(), app = new T.Group(), pontos = new T.Group(), pecas = [], fichas = [], avisos = [], baloes = [], etapas = [];
+  site.position.set(40, 3.75, 0); site.rotation.y = -.3; app.position.set(120, 4.35, 0); app.rotation.y = -.26; pontos.position.set(163, 6.35, 0); pontos.visible = false; cena.add(site, app, pontos);
+
   /* ---- site: peças soltas que se encaixam ---- */
-  const site = new T.Group(); site.position.set(40, 3.75, 0); site.rotation.y = -.3; cena.add(site); const pecas = [];
   const peca = (m, x, y, z, ex, ey, ez, rz, ord) => { m.userData = {x, y, z, ex, ey, ez, rz, ord}; pecas.push(m); site.add(m); return m; };
+  etapas.push(() => {
   peca(caixa(10.4, 7, .4, .35, COR.w), 0, 0, 0, 0, 0, -2.4, 0, 0);
   { const b = caixa(10.4, .72, .3, .3, COR.mar); for (let i = 0; i < 3; i++) { const d = new T.Mesh(new T.SphereGeometry(.11, 16, 12), mat(i ? COR.w : COR.sol)); d.position.set(-4.75 + i * .36, 0, .17); b.add(d); } peca(b, 0, 3.14, .22, 1, 2.6, 1.4, .06, 1); }
   { const b = caixa(4.5, 2.1, .16, .16, COR.gelo); b.add(face(4.5, 2.1, .16, pinta(4.5, 2.1, x => { cheio(x, COR.gelo, 4.5, 2.1); letra(x, 'Seu negócio', .28, .68, .72, COR.mar, 800); letra(x, 'aberto 24h', .28, 1.42, .72, COR.mar, 800); }), .16)); peca(b, -2.55, 1.35, .3, -2.4, 1.6, 3.4, .16, 2); }
   { const b = caixa(2.5, .74, .26, .37, COR.sol); b.add(face(2.4, .6, .3, pinta(2.4, .6, x => { cheio(x, COR.sol, 2.4, .6); letra(x, 'Agendar', 1.2, .32, .36, COR.mar, 800, 'center'); }), .26)); peca(b, -3.55, -.32, .36, -3.2, -1.2, 5, -.3, 3); }
-  const quadro = (w, h, u) => { const b = caixa(w, h, .18, .16, COR.mar); b.add(face(w - .06, h - .06, .15, foto(u), .18)); return b; };
-  peca(quadro(4.6, 2.88, 'img/yllustre-capa.jpg'), 2.6, 1.05, .3, 3.2, .8, 2.6, -.12, 4);
-  ['alspider', 'vivence', 'catalogo'].forEach((n, i) => peca(quadro(3.02, 1.89, `img/${n}-capa.jpg`), -3.3 + i * 3.3, -2.12, .3, (i - 1) * 2.4, -1 + i * .7, 2 + i * 1.3, (i - 1) * .25, 5 + i));
+  const quadro = (w, h, u) => { const b = caixa(w, h, .18, .16, COR.mar); const f = face(w - .06, h - .06, .15, foto(u, () => { f.visible = true; }), .18); f.visible = false; b.add(f); return b; };
+  peca(quadro(4.6, 2.88, 'img/yllustre-capa.webp'), 2.6, 1.05, .3, 3.2, .8, 2.6, -.12, 4);
+  ['alspider', 'vivence', 'catalogo'].forEach((n, i) => peca(quadro(3.02, 1.89, `img/${n}-capa.webp`), -3.3 + i * 3.3, -2.12, .3, (i - 1) * 2.4, -1 + i * .7, 2 + i * 1.3, (i - 1) * .25, 5 + i));
+  });
 
   /* ---- sistema: fichas espalhadas que viram um gráfico ---- */
-  const alt = [4, 7, 10, 14], fichas = []; let sem = 7; const rnd = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+  const alt = [4, 7, 10, 14]; let sem = 7; const rnd = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+  etapas.push(() => {
   const papel = pinta(2.3, 1.8, x => { cheio(x, COR.w, 2.3, 1.8); pilula(x, .22, .24, 1.1, .2, .1, COR.mar); for (let i = 0; i < 4; i++) pilula(x, .22, .66 + i * .25, i % 2 ? 1.3 : 1.8, .1, .05, '#b9c9ee'); });
   alt.forEach((n, c) => { for (let j = 0; j < n; j++) { const topo = j === n - 1, b = caixa(2.3, 1.8, .4, .14, c === 3 ? COR.azul : j % 2 ? COR.w : '#c9d8fb'); if (c < 3 || topo) { const f = face(2.2, 1.7, .12, papel, .4); b.add(f); }
     const a = rnd() * 6.28, r = 1.5 + rnd() * 5.6; b.userData = {fx:80 + (c - 1.5) * 2.85, fy:.22 + j * .42, x:80 + Math.cos(a) * r * 1.15, y:.4 + rnd() * 6.4, z:Math.sin(a) * r * .55, rx:rnd() * 5, ry:rnd() * 5, rz:rnd() * 5, at:(j / 14) * .45 + rnd() * .12}; fichas.push(b); cena.add(b); } });
+  });
   const TOPO = .22 + 13 * .42 + .2;
 
   /* ---- app ---- */
-  const app = new T.Group(); app.position.set(120, 4.35, 0); app.rotation.y = -.26; cena.add(app);
+  etapas.push(() => {
   { const b = caixa(4.1, 8.3, .5, .62, COR.mar); b.add(face(3.76, 7.94, .5, pinta(3.76, 7.94, x => { cheio(x, COR.w, 3.76, 7.94); pilula(x, 1.28, .16, 1.2, .26, .13, COR.mar); letra(x, 'Sexta-feira', .3, .95, .5, COR.mar, 800); letra(x, 'Escolha seu horário', .3, 1.42, .25, '#46568a', 500);
       ['09:00', '10:30', '14:00', '15:30', '17:00', '18:30'].forEach((h, i) => { const s = i === 2, X = .3 + i % 2 * 1.62, Y = 1.85 + (i / 2 | 0) * .92; pilula(x, X, Y, 1.52, .78, .22, s ? COR.azul : COR.gelo); letra(x, h, X + .76, Y + .41, .34, s ? COR.w : COR.mar, 800, 'center'); });
       pilula(x, .3, 4.78, 3.16, 1.05, .26, COR.gelo); pilula(x, .48, 4.96, .7, .7, .35, COR.azul); letra(x, 'Corte e barba', 1.36, 5.15, .29, COR.mar, 800); letra(x, '50 minutos', 1.36, 5.5, .24, '#46568a', 500);
       letra(x, 'Toque para confirmar', 1.88, 7.52, .24, '#46568a', 600, 'center'); }), .5)); app.add(b); }
-  const avisos = [['Horário confirmado', 'Sexta, às 14:00', -3.3, 3.1, 1.3], ['Falta 1 hora', 'Já estamos te esperando', 3.35, -.15, 1.5], ['Você ganhou 1 corte', '10 visitas no clube', -3.35, -1.6, 1.7]].map(([a, b, x, y, z], i) => { const g = caixa(4.2, 1.15, .24, .34, i === 1 ? COR.sol : COR.w); const cf = i === 1 ? COR.sol : COR.w; g.add(face(4.1, 1.05, .3, pinta(4.1, 1.05, q => { cheio(q, cf, 4.1, 1.05); q.fillStyle = i === 1 ? COR.mar : COR.azul; q.beginPath(); q.arc(.55, .525, .27, 0, 7); q.fill(); letra(q, a, 1.02, .37, .31, COR.mar, 800); letra(q, b, 1.02, .73, .24, COR.mar, 500); }), .24)); g.userData = {x, y, z}; app.add(g); return g; });
+  });
+  etapas.push(() => { avisos.push(...[['Horário confirmado', 'Sexta, às 14:00', -3.3, 3.1, 1.3], ['Falta 1 hora', 'Já estamos te esperando', 3.35, -.15, 1.5], ['Você ganhou 1 corte', '10 visitas no clube', -3.35, -1.6, 1.7]].map(([a, b, x, y, z], i) => { const g = caixa(4.2, 1.15, .24, .34, i === 1 ? COR.sol : COR.w); const cf = i === 1 ? COR.sol : COR.w; g.add(face(4.1, 1.05, .3, pinta(4.1, 1.05, q => { cheio(q, cf, 4.1, 1.05); q.fillStyle = i === 1 ? COR.mar : COR.azul; q.beginPath(); q.arc(.55, .525, .27, 0, 7); q.fill(); letra(q, a, 1.02, .37, .31, COR.mar, 800); letra(q, b, 1.02, .73, .24, COR.mar, 500); }), .24)); g.userData = {x, y, z}; app.add(g); return g; })); });
 
   /* ---- conversa ---- */
-  const baloes = [['Vocês abrem sábado?', 0, 6.2, 6.8], ['Abrimos, das 8h às 12h.', 1, 6.8, 7.2], ['Quero às 9h!', 0, 4.1, 7.4], ['Marcado. Te lembro na sexta.', 1, 7.9, 7.6]].map(([t, meu, w, em], i) => { const g = new T.Group(), c = meu ? COR.mar : COR.w, b = caixa(w, 1.62, .55, .8, c); b.add(face(w - .5, 1.3, .3, pinta(w - .5, 1.3, x => { cheio(x, c, w - .5, 1.3); letra(x, t, (w - .5) / 2, .67, .5, meu ? COR.w : COR.mar, 600, 'center'); }), .55));
-    g.add(b); const rab = caixa(.8, .8, .5, .1, c); rab.rotation.z = Math.PI / 4; rab.position.set(meu ? w / 2 - 1 : 1 - w / 2, -.66, 0); g.add(rab); g.position.set(160 + (meu ? 1 : -1) * (4.6 - w / 2), 8.6 - i * 2.25, 0); g.userData = {em}; cena.add(g); return g; });
-  const pontos = new T.Group(); { const b = caixa(3, 1.4, .5, .7, COR.mar); pontos.add(b); for (let i = 0; i < 3; i++) { const d = sombra(new T.Mesh(new T.SphereGeometry(.24, 24, 16), mat(COR.sol, .3))); d.position.set((i - 1) * .72, 0, .42); pontos.add(d); } pontos.position.set(163, 6.35, 0); cena.add(pontos); }
+  etapas.push(() => { baloes.push(...[['Vocês abrem sábado?', 0, 6.2, 6.8], ['Abrimos, das 8h às 12h.', 1, 6.8, 7.2], ['Quero às 9h!', 0, 4.1, 7.4], ['Marcado. Te lembro na sexta.', 1, 7.9, 7.6]].map(([t, meu, w, em], i) => { const g = new T.Group(), c = meu ? COR.mar : COR.w, b = caixa(w, 1.62, .55, .8, c); b.add(face(w - .5, 1.3, .3, pinta(w - .5, 1.3, x => { cheio(x, c, w - .5, 1.3); letra(x, t, (w - .5) / 2, .67, .5, meu ? COR.w : COR.mar, 600, 'center'); }), .55));
+    g.add(b); const rab = caixa(.8, .8, .5, .1, c); rab.rotation.z = Math.PI / 4; rab.position.set(meu ? w / 2 - 1 : 1 - w / 2, -.66, 0); g.add(rab); g.position.set(160 + (meu ? 1 : -1) * (4.6 - w / 2), 8.6 - i * 2.25, 0); g.userData = {em}; g.visible = false; cena.add(g); return g; }));
+  { const b = caixa(3, 1.4, .5, .7, COR.mar); pontos.add(b); for (let i = 0; i < 3; i++) { const d = sombra(new T.Mesh(new T.SphereGeometry(.24, 24, 16), mat(COR.sol, .3))); d.position.set((i - 1) * .72, 0, .42); pontos.add(d); } } });
 
   /* ---- trajetos ---- */
   /* bola: [s, x, y, z, altura do pulo até aqui] */
@@ -135,6 +145,8 @@ function criaMundo(cv) {
 
   return {
     medir() { W = cv.clientWidth; H = cv.clientHeight; retrato = W < 821 || W < H; rend.setPixelRatio(Math.min(devicePixelRatio || 1, retrato ? 1.75 : 1.6)); rend.setSize(W, H, false); cam.aspect = W / H; sujo = true; },
+    /* monta a próxima etapa; devolve false quando acabou */
+    monta() { const e = etapas.shift(); if (e) { e(); sujo = true; } return !!etapas.length; },
     get sujo() { const x = sujo; sujo = false; return x; },
     /* devolve o tom do fundo e o círculo amarelo [x, y, raio] quando ele está em cena */
     desenha(s, mx, my, t) {

@@ -37,13 +37,19 @@ const quadro = t => {
   abas.forEach((b, i) => { const at = s > 1.2 && s < 8.3 && Math.round(p) === i; at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); });
 };
 const irPara = i => scrollTo({top:film.offsetTop + troca(PARADAS[i], 1, 0) / 9.3 * telas() * innerHeight, behavior:'instant'});
-const liga = async () => {
-  try { await Promise.race([Promise.all([document.fonts.load('800 40px "Inter Tight"'), document.fonts.load('600 40px "Inter Tight"'), document.fonts.load('500 40px "Inter Tight"')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
-  try { document.documentElement.classList.add('on'); mundo = criaMundo($('#cena')); mundo.medir(); } catch (e) { document.documentElement.classList.remove('on'); topo.classList.add('solto'); console.warn('Sem 3D neste aparelho', e); return; }
+/* o resto do cenário é montado aos poucos, sem prender a rolagem. Os textos dele precisam da fonte */
+const folga = f => window.requestIdleCallback ? requestIdleCallback(f, {timeout:300}) : setTimeout(f, 30);
+const completa = async () => {
+  try { await Promise.race([Promise.all([800, 600, 500].map(p => document.fonts.load(`${p} 40px "Inter Tight"`))), new Promise(r => setTimeout(r, 2500))]); } catch {}
+  const segue = () => { if (mundo.monta()) folga(segue); else performance.mark('completo'); }; folga(segue);
+};
+const liga = () => {
+  const raiz = document.documentElement;
+  try { mundo = criaMundo($('#cena')); mundo.medir(); raiz.classList.add('on'); } catch (e) { raiz.classList.remove('on', 'espera'); topo.classList.add('solto'); console.warn('Sem 3D neste aparelho', e); return; }
   let lw = innerWidth; addEventListener('resize', () => { lw = innerWidth; mundo.medir(); });
   if (matchMedia('(hover:hover)').matches && !REDUZ) addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2; });
   if (location.hash === '#servicos') irPara(0); else if (location.hash.length > 1) $(location.hash)?.scrollIntoView();
-  s = Math.min(9.6, meta()); requestAnimationFrame(quadro);
+  s = Math.min(9.6, meta()); requestAnimationFrame(t => { quadro(t); requestAnimationFrame(() => { raiz.classList.remove('espera'); performance.mark('vivo'); setTimeout(completa, 480); }); });
 };
 $$('[data-ir]').forEach(b => b.addEventListener('click', e => { if (mundo) { e.preventDefault(); irPara(+b.dataset.ir); } }));
 
@@ -80,7 +86,7 @@ const chegou = new IntersectionObserver(([e]) => {
   if (!cenas && document.documentElement.classList.contains('on')) { try { cenas = criaCenas($('#cenas')); cenas.medir(); new ResizeObserver(() => cenas.medir()).observe($('#cenas')); } catch (x) { console.warn('Sem 3D na seção de dores', x); } }
   if (!naTela) { naTela = true; requestAnimationFrame(rodaCena); }
 }, {rootMargin:'20% 0px'});
-document.fonts.ready.then(() => chegou.observe(passa));
+document.fonts.load('800 40px "Inter Tight"').catch(() => {}).then(() => chegou.observe(passa));
 
 /* ---- comercial: toca sem som quando aparece; o botão liga o som desde o começo ---- */
 const filme = $('#filme'), som = $('#som'); let pausou = false;

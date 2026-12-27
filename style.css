@@ -1,3 +1,4 @@
+@font-face{font-family:"Inter Tight";font-weight:500 800;font-display:swap;src:url(font/inter-tight.woff2) format("woff2")}
 html,body{background:#091b47}
 :root{color-scheme:light;--mar:#091b47;--sol:#fed502;--azul:#2456e6;--gelo:#e4edff;--w:#fff;--g:clamp(20px,4vw,64px);--h:72px;--e:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;min-width:0}
@@ -24,7 +25,7 @@ p{text-wrap:pretty}a{color:inherit}img{display:block;max-width:100%}
 .top.inverte .btn{background:var(--mar);color:var(--w)}
 
 /* sem 3D, as cenas viram seções comuns */
-.stage{color:var(--w)}#cena,#olho,.abas{display:none}
+.stage{color:var(--w)}#cena,#olho,.abas,.capa{display:none}
 .say{padding:130px var(--g) 70px}.say .big{font-size:clamp(40px,6vw,90px);margin-bottom:26px}
 html:not(.on) .say .btn.n{background:var(--sol);color:var(--mar)}
 .say h1{font-size:clamp(44px,6vw,104px)}.say h2{font-size:clamp(68px,10.4vw,190px)}
@@ -33,7 +34,12 @@ html:not(.on) .say .btn.n{background:var(--sol);color:var(--mar)}
 .say ul{display:grid;gap:4px;margin:20px 0 26px;font-weight:600;font-size:clamp(17px,1.35vw,21px)}
 .say li{display:flex;align-items:center;gap:12px}.say li::before{content:"";width:.6em;height:.6em;border-radius:50%;background:var(--sol)}
 .on .film{height:1030svh}
-.on .stage{position:sticky;top:0;height:100svh;overflow:hidden}
+.on .stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--mar)}
+/* logo parado no mesmo lugar e tamanho do logo 3D, até a cena ficar pronta. --u é um metro da cena em pixels */
+.on .capa{--u:min(calc(72vw/13.6),calc(56svh/7.4));display:block;visibility:hidden;transition:visibility 0s .5s;position:absolute;left:calc(50% - var(--u)*.15);top:calc(37% - var(--u)*.14);width:calc(var(--u)*11.72);height:auto;transform:translate(-50%,-50%)}
+.on.espera .capa{visibility:visible;transition:none}
+.on.espera .s0{visibility:visible}.on .abas i{opacity:0}
+#cena{opacity:1;transition:opacity .45s}.espera #cena{opacity:0}
 .on #cena{display:block;position:absolute;inset:0;width:100%;height:100%}
 .on #olho{display:block;position:absolute;inset:0;background:var(--sol);visibility:hidden}
 .on .say{position:absolute;visibility:hidden;padding:0}
@@ -124,6 +130,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 28px}footer nav a{padding:12px 0;
 @media(max-width:820px),(orientation:portrait){
   :root{--h:64px}.top nav{display:none}.logo svg{height:30px}
   .on .film{height:960svh}
+  .on .capa{--u:min(calc(90vw/13.6),calc(40svh/7.4));top:calc(60% - var(--u)*.14)}
   .on .s0{top:calc(var(--h) + 14px);bottom:auto;display:block}.on .s0 p{margin-top:14px}
   .say h1{font-size:min(11.4vw,7svh)}
   .on .esq,.on .dir{left:var(--g);right:var(--g);width:auto;top:calc(var(--h) + 8px);translate:none}

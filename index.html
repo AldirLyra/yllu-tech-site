@@ -16,9 +16,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#091b47">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23091b47'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fed502'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="preload" href="font/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=9">
+<script>/* já abre no desenho final; só volta ao simples se o 3D falhar */
+const semCena = () => document.documentElement.classList.remove('on', 'espera');
+if (window.WebGLRenderingContext) document.documentElement.classList.add('on', 'espera');</script>
+<script defer src="three.lean.js?v=9" onerror="semCena()"></script>
+<script defer src="mundo.js?v=9" onerror="semCena()"></script>
+<script defer src="cenas.js?v=9"></script>
+<script defer src="app.js?v=9" onerror="semCena()"></script>
 </head>
 <body>
 <a class="skip" href="#solucoes">Pular a animação</a>
@@ -31,6 +37,7 @@
 <main>
 <section class="film" id="inicio">
   <div class="stage">
+    <svg class="capa" viewBox="16 18 524 266" aria-hidden="true"><use href="#marca"/></svg>
     <canvas id="cena" role="img" aria-label="O ponto amarelo do logo da yllu sai pulando e passa por um site, um sistema, um aplicativo e uma conversa automática"></canvas>
     <div id="olho" aria-hidden="true"></div>
 
@@ -98,10 +105,10 @@
 <section class="obras" id="projetos">
   <h2>Feito pela yllu, funcionando agora</h2>
   <div class="pilha">
-    <article class="azul"><div><h3>Alspider Club</h3><p>Loja virtual</p><a class="btn a" href="https://alspiderclub.com.br/" target="_blank" rel="noopener">Abrir a loja</a></div><div class="tela"><img src="img/alspider.jpg" alt="Telas da loja Alspider Club" width="1100" height="2752"></div><img class="cel" src="img/alspider-cel.jpg" alt="Loja Alspider Club no celular" width="390" height="780"></article>
-    <article class="gelo"><div><h3>Clínica Vivence</h3><p>Site institucional</p><a class="btn n" href="https://www.clinicavivencepalmas.com.br/" target="_blank" rel="noopener">Abrir o site</a></div><div class="tela"><img src="img/vivence.jpg" alt="Telas do site da Clínica Vivence" width="1100" height="2752"></div><img class="cel" src="img/vivence-cel.jpg" alt="Site da Clínica Vivence no celular" width="390" height="780"></article>
-    <article class="mar"><div><h3>Catálogo Alspider</h3><p>Catálogo interativo</p><a class="btn a" href="https://catalogo.alspiderclub.com.br/" target="_blank" rel="noopener">Abrir o catálogo</a></div><div class="tela"><img src="img/catalogo.jpg" alt="Telas do catálogo Alspider" width="1100" height="2752"></div><img class="cel" src="img/catalogo-cel.jpg" alt="Catálogo Alspider no celular" width="390" height="780"></article>
-    <article class="sol"><div><h3>Yllustre Agência</h3><p>Site da produtora</p><a class="btn n" href="https://yllustreagencia.com.br/" target="_blank" rel="noopener">Abrir o site</a></div><div class="tela"><img src="img/yllustre.jpg" alt="Telas do site da Yllustre Agência" width="1100" height="2752"></div><img class="cel" src="img/yllustre-cel.jpg" alt="Site da Yllustre Agência no celular" width="390" height="780"></article>
+    <article class="azul"><div><h3>Alspider Club</h3><p>Loja virtual</p><a class="btn a" href="https://alspiderclub.com.br/" target="_blank" rel="noopener">Abrir a loja</a></div><div class="tela"><img loading="lazy" decoding="async" src="img/alspider.webp" alt="Telas da loja Alspider Club" width="1100" height="2752"></div><img class="cel" loading="lazy" decoding="async" src="img/alspider-cel.webp" alt="Loja Alspider Club no celular" width="390" height="780"></article>
+    <article class="gelo"><div><h3>Clínica Vivence</h3><p>Site institucional</p><a class="btn n" href="https://www.clinicavivencepalmas.com.br/" target="_blank" rel="noopener">Abrir o site</a></div><div class="tela"><img loading="lazy" decoding="async" src="img/vivence.webp" alt="Telas do site da Clínica Vivence" width="1100" height="2752"></div><img class="cel" loading="lazy" decoding="async" src="img/vivence-cel.webp" alt="Site da Clínica Vivence no celular" width="390" height="780"></article>
+    <article class="mar"><div><h3>Catálogo Alspider</h3><p>Catálogo interativo</p><a class="btn a" href="https://catalogo.alspiderclub.com.br/" target="_blank" rel="noopener">Abrir o catálogo</a></div><div class="tela"><img loading="lazy" decoding="async" src="img/catalogo.webp" alt="Telas do catálogo Alspider" width="1100" height="2752"></div><img class="cel" loading="lazy" decoding="async" src="img/catalogo-cel.webp" alt="Catálogo Alspider no celular" width="390" height="780"></article>
+    <article class="sol"><div><h3>Yllustre Agência</h3><p>Site da produtora</p><a class="btn n" href="https://yllustreagencia.com.br/" target="_blank" rel="noopener">Abrir o site</a></div><div class="tela"><img loading="lazy" decoding="async" src="img/yllustre.webp" alt="Telas do site da Yllustre Agência" width="1100" height="2752"></div><img class="cel" loading="lazy" decoding="async" src="img/yllustre-cel.webp" alt="Site da Yllustre Agência no celular" width="390" height="780"></article>
   </div>
 </section>
 
@@ -139,9 +146,5 @@
   <svg viewBox="16 18 524 266" role="img" aria-label="yllu"><use href="#marca"/></svg>
   <nav aria-label="Rodapé"><a href="#servicos" data-ir="0">Serviços</a><a href="#projetos">Projetos</a><a href="#como">Como funciona</a><a href="https://wa.me/5563992411073" target="_blank" rel="noopener">WhatsApp (63) 99241-1073</a><a href="https://www.instagram.com/yllu.tech" target="_blank" rel="noopener">Instagram @yllu.tech</a></nav>
 </footer>
-<script src="three.min.js?v=8"></script>
-<script src="mundo.js?v=8"></script>
-<script src="cenas.js?v=8"></script>
-<script src="app.js?v=8"></script>
 </body>
 </html>
