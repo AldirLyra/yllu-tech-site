@@ -89,19 +89,18 @@ som.onclick = () => { if (filme.muted || filme.paused) { filme.muted = false; fi
 filme.onclick = () => { if (filme.paused) { pausou = false; filme.play(); } else { pausou = true; filme.pause(); } };
 
 /* ---- mensagem ---- */
-const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Tráfego pago', 'anúncios para trazer clientes'], ['Vídeo com IA', 'um vídeo comercial com IA'], ['Conserto de sistema', 'ajuda com um sistema que já comecei'], ['Manutenção', 'manutenção mensal'], ['Ainda não sei', '']], quer = new Set(['Site']); let nome = '', mexeu = false;
+const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Tráfego pago', 'anúncios para trazer clientes'], ['Vídeo com IA', 'um vídeo comercial com IA'], ['Evento em 3D', 'meu evento em 3D, com maquete, vídeo e site'], ['Conserto de sistema', 'ajuda com um sistema que já comecei'], ['Ainda não sei', '']], quer = new Set(['Site']); let mexeu = false;
 $('#chips').innerHTML = OPCOES.map(([n]) => `<button type="button" data-n="${n}">${n}</button>`).join('');
-const mensagem = () => { const l = OPCOES.filter(o => quer.has(o[0]) && o[1]).map(o => o[1]), q = l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0]; return `Oi, yllu! ${nome ? `Meu negócio é ${nome}. ` : ''}${q ? `Quero ${q}. Podemos conversar?` : 'Quero ajuda para descobrir do que preciso. Podemos conversar?'}`; };
+const mensagem = () => { const l = OPCOES.filter(o => quer.has(o[0]) && o[1]).map(o => o[1]), q = l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0]; return `Oi, yllu! ${q ? `Quero ${q}. Podemos conversar?` : 'Quero ajuda para descobrir do que preciso. Podemos conversar?'}`; };
 const pinta = () => { $$('#chips button').forEach(b => b.setAttribute('aria-pressed', quer.has(b.dataset.n))); $('#out').textContent = mensagem(); if (WHATSAPP) $('#abre').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem())}`; };
 $('#chips').onclick = e => { const n = e.target.dataset.n; if (!n) return; mexeu = true; if (quer.has(n)) quer.delete(n); else { n === 'Ainda não sei' ? quer.clear() : quer.delete('Ainda não sei'); quer.add(n); } pinta(); };
 $$('[data-quer]').forEach(a => a.addEventListener('click', () => { if (!mexeu) quer.clear(); mexeu = true; quer.delete('Ainda não sei'); a.dataset.quer.split(',').forEach(q => quer.add(q)); pinta(); }));
-$('#nome').oninput = e => { nome = e.target.value.trim(); pinta(); };
 $('#copia').onclick = async () => { try { await navigator.clipboard.writeText(mensagem()); $('#tip').textContent = 'Mensagem copiada. Agora abra a conversa e cole.'; } catch { getSelection().selectAllChildren($('#out')); $('#tip').textContent = 'Selecionei o texto. Copie com o teclado ou segurando o dedo.'; } };
 if (WHATSAPP) { $('#copia').hidden = true; $('#tip').textContent = 'A mensagem já vai pronta para o (63) 99241‑1073.'; }
 pinta(); liga();
 
 /* na prévia: guarda o que foi preenchido quando a página é atualizada */
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({nome, quer:[...quer]}));
-hot?.ready?.(d => { if (d?.nome) { nome = d.nome; $('#nome').value = nome; } if (d?.quer) { quer.clear(); d.quer.forEach(q => quer.add(q)); } pinta(); });
+hot?.snapshot?.(() => ({quer:[...quer]}));
+hot?.ready?.(d => { if (d?.quer) { quer.clear(); d.quer.forEach(q => quer.add(q)); } pinta(); });
 }
