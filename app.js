@@ -2,8 +2,8 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* CONTATO: com um número aqui (ex.: '5563900000000'), o botão abre o WhatsApp com a mensagem pronta. */
-const WHATSAPP = '';
+/* CONTATO: com um número aqui (país + DDD + número), o botão abre o WhatsApp com a mensagem pronta. */
+const WHATSAPP = '5563992411073';
 
 /* ---- filme ---- */
 const PARADAS = [2.15, 4.15, 5.85, 7.8], film = $('.film'), topo = $('#topo'), olho = $('#olho'), abas = $$('.abas button'), pino = $('.abas i');
@@ -65,7 +65,7 @@ $('#chips').onclick = e => { const n = e.target.dataset.n; if (!n) return; mexeu
 $$('[data-quer]').forEach(a => a.addEventListener('click', () => { if (!mexeu) quer.clear(); mexeu = true; quer.delete('Ainda não sei'); quer.add(a.dataset.quer); pinta(); }));
 $('#nome').oninput = e => { nome = e.target.value.trim(); pinta(); };
 $('#copia').onclick = async () => { try { await navigator.clipboard.writeText(mensagem()); $('#tip').textContent = 'Mensagem copiada. Agora abra a conversa e cole.'; } catch { getSelection().selectAllChildren($('#out')); $('#tip').textContent = 'Selecionei o texto. Copie com o teclado ou segurando o dedo.'; } };
-if (WHATSAPP) { $('#copia').hidden = true; $('#tip').textContent = 'A mensagem já vai pronta no WhatsApp.'; }
+if (WHATSAPP) { $('#copia').hidden = true; $('#tip').textContent = 'A mensagem já vai pronta para o (63) 99241‑1073.'; }
 pinta(); liga();
 
 /* na prévia: guarda o que foi preenchido quando a página é atualizada */
