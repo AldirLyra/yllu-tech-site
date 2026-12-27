@@ -5,6 +5,30 @@ const sai = k => 1 - (1 - k) ** 3;
 const pula = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 const COR = {mar:'#091b47', sol:'#fed502', azul:'#2456e6', gelo:'#e4edff', fundo:'#12349b', w:'#ffffff'};
 
+/* sombra que nasce nítida no contato e abre conforme se afasta da peça. Entra no lugar do filtro padrão do three.js */
+{ const [BUSCA, LUZ] = Math.min(innerWidth, innerHeight) < 821 && innerWidth < 1100 ? [6, 11] : [10, 18]; /* menos amostras no celular */
+  const C = THREE.ShaderChunk, p = C.shadowmap_pars_fragment, a = p.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = p.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )');
+  if (a > 0 && b > a) C.shadowmap_pars_fragment = p.slice(0, a).replace('float getShadow(', `
+    float sombraMacia( sampler2D mapa, vec3 c, vec2 inclina ) {
+      float giro = 6.2832 * fract( 52.9829 * fract( dot( gl_FragCoord.xy, vec2( .06711, .00584 ) ) ) ), soma = 0., n = 0.;
+      for ( int i = 0; i < ${BUSCA}; i ++ ) { float f = float( i ), a = f * 2.4 + giro; vec2 o = vec2( cos( a ), sin( a ) ) * sqrt( ( f + .5 ) / ${BUSCA}. ) * .034;
+        float z = unpackRGBAToDepth( texture2D( mapa, c.xy + o ) ); if ( z < c.z + dot( o, inclina ) - .0006 ) { soma += z; n += 1.; } }
+      if ( n < .5 ) return 1.;
+      float raio = clamp( ( c.z - soma / n ) * .3, .0014, .034 ), luz = 0.;
+      for ( int i = 0; i < ${LUZ}; i ++ ) { float f = float( i ), a = f * 2.4 + giro; vec2 o = vec2( cos( a ), sin( a ) ) * sqrt( ( f + .5 ) / ${LUZ}. ) * raio;
+        luz += step( c.z + dot( o, inclina ) - .0006, unpackRGBAToDepth( texture2D( mapa, c.xy + o ) ) ); }
+      return luz / ${LUZ}.;
+    }
+    float getShadow(`).replace('bool inFrustum', `vec3 dx = dFdx( shadowCoord.xyz ), dy = dFdy( shadowCoord.xyz ); float det = dx.x * dy.y - dx.y * dy.x;
+      vec2 inclina = abs( det ) < 1e-12 ? vec2( 0. ) : clamp( vec2( dy.y * dx.z - dx.y * dy.z, dx.x * dy.z - dy.x * dx.z ) / det, -1.2, 1.2 );
+      bool inFrustum`) + '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )\n shadow = sombraMacia( shadowMap, shadowCoord.xyz, inclina );\n' + p.slice(b); }
+
+/* arredonda a luz nas quinas: junta as normais vizinhas e mantém vivas as arestas acima de ~40 graus */
+const alisa = g => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, mapa = new Map(), N = n.array.slice(), ids = [];
+  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 1e3)},${Math.round(p.getY(i) * 1e3)},${Math.round(p.getZ(i) * 1e3)}`; let l = mapa.get(k); if (!l) mapa.set(k, l = []); l.push(i); ids.push(l); }
+  for (let i = 0; i < p.count; i++) { const a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2]; let x = 0, y = 0, z = 0; for (const j of ids[i]) { const u = N[j * 3], v = N[j * 3 + 1], w = N[j * 3 + 2]; if (a * u + b * v + c * w > .76) { x += u; y += v; z += w; } } const m = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / m, y / m, z / m); }
+  return g; };
+
 /* estúdio e ferramentas de modelagem, usados pelo filme e pelas cenas das dores */
 function oficina(cv, {alfa = false, sombra:sombraPx = 2048, carregou = () => {}} = {}) {
   const T = THREE, rend = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:alfa, powerPreference:'high-performance'});
@@ -12,17 +36,28 @@ function oficina(cv, {alfa = false, sombra:sombraPx = 2048, carregou = () => {}}
   const cena = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .5, 400); if (!alfa) cena.background = new T.Color(COR.mar);
 
   /* estúdio: um céu claro com duas luzes grandes, para o plástico ter brilho */
-  { const e = new T.Scene(), g = new T.SphereGeometry(20, 24, 12); e.add(new T.Mesh(g, new T.MeshBasicMaterial({color:0x8d98b8, side:T.BackSide})));
-    for (const [x, y, z, w, h] of [[-7, 9, 8, 9, 5], [9, 6, 5, 4, 8]]) { const p = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({color:0xffffff, side:T.DoubleSide})); p.material.color.multiplyScalar(5); p.position.set(x, y, z); p.lookAt(0, 0, 0); e.add(p); }
+  { const e = new T.Scene(), g = new T.SphereGeometry(20, 32, 24), p = g.attributes.position, tons = [], baixo = new T.Color(0x2b3766), cima = new T.Color(0xc9d4f2), c = new T.Color();
+    for (let i = 0; i < p.count; i++) { c.lerpColors(baixo, cima, suave(seg(p.getY(i) / 20, -.55, .75))); tons.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(tons, 3)); e.add(new T.Mesh(g, new T.MeshBasicMaterial({vertexColors:true, side:T.BackSide})));
+    for (const [x, y, z, w, h, f] of [[-7, 9, 8, 9, 5, 5.5], [9, 6, 5, 3, 9, 4], [3, 7, -12, 14, 3, 5]]) { const q = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({color:0xffffff, side:T.DoubleSide})); q.material.color.multiplyScalar(f); q.position.set(x, y, z); q.lookAt(0, 0, 0); e.add(q); }
     cena.environment = new T.PMREMGenerator(rend).fromScene(e, .03).texture; }
-  const luz = new T.DirectionalLight(0xffffff, 2.1); luz.castShadow = true; luz.shadow.mapSize.set(sombraPx, sombraPx); luz.shadow.radius = 7; luz.shadow.bias = -.0006; luz.shadow.normalBias = .03;
-  Object.assign(luz.shadow.camera, {left:-15, right:15, top:15, bottom:-15, near:1, far:70}); const frente = new T.DirectionalLight(0xffffff, .95); cena.add(luz, luz.target, frente, frente.target);
-  const chao = new T.Mesh(new T.PlaneGeometry(700, 160), new T.ShadowMaterial({color:0x030b24, opacity:.3})); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
+  /* principal quente, preenchimento de frente, contorno frio por trás e o rebote da cor do chão */
+  const luz = new T.DirectionalLight(0xfff6e6, 2.3); luz.castShadow = true; luz.shadow.mapSize.set(sombraPx, sombraPx); luz.shadow.bias = -.0004; luz.shadow.normalBias = .055;
+  Object.assign(luz.shadow.camera, {left:-15, right:15, top:15, bottom:-15, near:1, far:70}); const frente = new T.DirectionalLight(0xffffff, .85), contorno = new T.DirectionalLight(0xcfdcff, 1.5), rebote = new T.HemisphereLight(0xffffff, 0xffffff, .3); cena.add(luz, luz.target, frente, frente.target, contorno, contorno.target, rebote);
+  const plano = (w, h, m, y) => { const p = new T.Mesh(new T.PlaneGeometry(w, h), m); p.rotation.x = -Math.PI / 2; p.position.y = y; cena.add(p); return p; };
+  const chao = plano(700, 160, new T.ShadowMaterial({opacity:.5}), 0); chao.receiveShadow = true; chao.renderOrder = -1;
+  /* mancha de luz no chão, para a peça não flutuar em cor chapada */
+  const cl = document.createElement('canvas'); cl.width = cl.height = 256; { const x = cl.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(255,255,255,${(1 - suave(i / 10)).toFixed(3)})`); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }
+  const claro = plano(40, 26, new T.MeshBasicMaterial({map:new T.CanvasTexture(cl), transparent:true, depthWrite:false, dithering:true, fog:false}), -.01); claro.renderOrder = -2;
+  const branco = new T.Color(COR.w), anil = new T.Color(COR.azul), hsl = {}; cena.fog = new T.Fog(0, 1, 400);
+  /* posiciona as luzes em volta do assunto e tinge sombra, rebote e distância com a cor do fundo */
+  const ilumina = (x, fundo, d, larg = 40) => { claro.scale.set(larg / 40, larg / 40, 1); luz.target.position.set(x, 2, 0); luz.position.set(x - 9, 22, 15); frente.target.position.set(x, 2, 0); frente.position.set(x + 5, 6, 30); contorno.target.position.set(x, 2, 0); contorno.position.set(x + 12, 9, -16);
+    fundo.getHSL(hsl); const escuro = hsl.l < .22; chao.material.color.setHSL(hsl.h + (hsl.h < .2 ? -.025 : .012), hsl.l > .8 ? .55 : hsl.s, hsl.l * (escuro ? .18 : .3)); chao.material.opacity = escuro ? .75 : hsl.l > .8 ? .34 : .5; rebote.groundColor.copy(fundo);
+    claro.position.x = x; claro.material.color.copy(escuro ? anil : fundo).lerp(branco, escuro ? .08 : hsl.l > .8 ? 1 : .55); claro.material.opacity = escuro ? .3 : hsl.l > .8 ? .8 : .34; cena.fog.color.copy(fundo); cena.fog.near = d - 1; cena.fog.far = d + 34; };
 
   const mats = {}, mat = (c, r = .42) => mats[c + r] ||= new T.MeshStandardMaterial({color:c, roughness:r, envMapIntensity:c === COR.w ? 1.05 : .7});
   const sombra = m => { m.castShadow = m.receiveShadow = true; return m; };
   const forma = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; r = Math.min(r, w / 2, h / 2); s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
-  const caixa = (w, h, d, r, c) => { const b = Math.min(.07, d / 3), g = new T.ExtrudeGeometry(forma(w - 2 * b, h - 2 * b, r), {depth:d - 2 * b, bevelSize:b, bevelThickness:b, bevelSegments:3, curveSegments:8}); g.translate(0, 0, b - d / 2); return sombra(new T.Mesh(g, mat(c))); };
+  const caixa = (w, h, d, r, c) => { const b = Math.min(.07, d / 3), g = new T.ExtrudeGeometry(forma(w - 2 * b, h - 2 * b, r), {depth:d - 2 * b, bevelSize:b, bevelThickness:b, bevelSegments:3, curveSegments:r > 1 ? 16 : 7}); g.translate(0, 0, b - d / 2); return sombra(new T.Mesh(alisa(g), mat(c))); };
   /* face desenhada em canvas 2D, colada na frente de uma peça */
   const face = (w, h, r, tex, d) => { const g = new T.ShapeGeometry(forma(w, h, r), 10), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); const m = new T.Mesh(g, new T.MeshBasicMaterial({map:tex})); m.position.z = d / 2 + .015; return m; };
   const pinta = (w, h, fn) => { const c = document.createElement('canvas'), e = 110; c.width = w * e; c.height = h * e; const x = c.getContext('2d'); x.scale(e, e); x.textBaseline = 'middle'; fn(x); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -30,19 +65,19 @@ function oficina(cv, {alfa = false, sombra:sombraPx = 2048, carregou = () => {}}
   const cheio = (x, cor, w, h) => { x.fillStyle = cor; x.fillRect(0, 0, w, h); };
   const pilula = (x, a, b, w, h, r, cor) => { x.fillStyle = cor; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
   const foto = u => { const t = new T.TextureLoader().load(u, carregou); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-  return {T, rend, cena, cam, luz, frente, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula, foto};
+  return {T, rend, cena, cam, ilumina, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula, foto};
 }
 
 function criaMundo(cv) {
   let sujo = true;
-  const {T, rend, cena, cam, luz, frente, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula, foto} = oficina(cv, {carregou:() => { sujo = true; }});
+  const {T, rend, cena, cam, ilumina, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula, foto} = oficina(cv, {carregou:() => { sujo = true; }});
 
   /* ---- letras do logo, a partir do mesmo SVG do cabeçalho ---- */
   const K = .022, lx = x => (x - 278) * K, ly = y => (229 - y) * K + 1.12;
   const letras = x0 => { const g = new T.Group(); g.position.x = x0;
     document.querySelectorAll('#marca path').forEach(p => { const sh = new T.Shape(), n = p.getAttribute('d').match(/[MHVLCZ]|-?[\d.]+/g); let i = 0, X, Y, c; const N = () => +n[i++];
       while (i < n.length) { if (/[A-Z]/.test(n[i])) c = n[i++]; if (c === 'Z') break; if (c === 'C') { const a = [N(), N(), N(), N(), N(), N()]; X = a[4]; Y = a[5]; sh.bezierCurveTo(lx(a[0]), ly(a[1]), lx(a[2]), ly(a[3]), lx(X), ly(Y)); } else { if (c === 'H') X = N(); else if (c === 'V') Y = N(); else { X = N(); Y = N(); } c === 'M' ? sh.moveTo(lx(X), ly(Y)) : sh.lineTo(lx(X), ly(Y)); } }
-      const m = sombra(new T.Mesh(new T.ExtrudeGeometry(sh, {depth:1.15, bevelSize:.035, bevelThickness:.05, bevelSegments:3, curveSegments:18}), mat(COR.w, .38))); m.position.z = -.62; g.add(m); });
+      const m = sombra(new T.Mesh(alisa(new T.ExtrudeGeometry(sh, {depth:1.15, bevelSize:.035, bevelThickness:.05, bevelSegments:3, curveSegments:18})), mat(COR.w, .38))); m.position.z = -.62; g.add(m); });
     cena.add(g); return g; };
   const L1 = letras(0), L2 = letras(200), R = 28.5 * K, PX = lx(507.5), PY = ly(202.5);
 
@@ -84,9 +119,10 @@ function criaMundo(cv) {
   /* bola: [s, x, y, z, altura do pulo até aqui] */
   const Z = 1.2, CAM = [[.4, PX, PY, 0, 0], [.58, PX + 1.4, R, .4, .5], [.82, 13, .9 + R, Z, 3.4], [1.06, 21, 1.9 + R, Z, 3], [1.3, 30, 1.1 + R, Z, 3.4], [1.62, 41.6, 7.25 + R, 0, 4.6], [2.62, 41.6, 7.25 + R, 0, 0], [2.86, 51, 1.1 + R, Z, 3], [3.08, 61, 2 + R, Z, 3], [3.3, 70, .9 + R, 2.6, 3], [3.72, 74.6, R, 2.9, 1.2], [4.02, 80 + 1.5 * 2.85, TOPO + R, 0, 4], [4.5, 80 + 1.5 * 2.85, TOPO + R, 0, 0], [4.72, 95, 1.1 + R, Z, 3], [4.94, 104, 2 + R, Z, 3], [5.16, 112, .9 + R, 2.4, 3], [5.5, 119.75, 1.78, .95, 3.4]];
   /* pilares: afundam um pouco quando a bola pisa */
+  rend.localClippingEnabled = true; const corte = [new T.Plane(new T.Vector3(0, 1, 0), 0)], mp = {}, matP = m => { const c = m.material.color.getHexString(); m.material = mp[c] ||= Object.assign(m.material.clone(), {clippingPlanes:corte}); return m; }, GIZ = '#e9effc';
   const pilares = [];
-  CAM.forEach(([em, x, y, z]) => { const h = y - R; if (z < 1 || h < .5 || h > 3) return; const larg = 3 + h * .35, m = caixa(larg, larg, h, larg / 2, x < 40 ? COR.azul : x < 80 ? COR.w : COR.azul); m.rotation.x = -Math.PI / 2; m.position.set(x, h / 2, z); m.userData = {em, h}; pilares.push(m); cena.add(m); });
-  [[17, .5, -4, 2.2, COR.fundo], [25.5, 1.2, -5, 3, COR.fundo], [9, .4, -5, 1.8, COR.fundo], [56, .6, -4.5, 2.6, '#c9d8fb'], [65.5, 1.3, -5, 2, COR.azul], [99.5, .6, -4.5, 2.4, COR.w], [108.5, 1.2, -5, 2, '#c9d8fb']].forEach(([x, h, z, l, c]) => { const m = caixa(l, l, h, l / 2, c); m.rotation.x = -Math.PI / 2; m.position.set(x, h / 2, z); m.userData = {em:-9, h}; pilares.push(m); cena.add(m); });
+  CAM.forEach(([em, x, y, z]) => { const h = y - R; if (z < 1 || h < .5 || h > 3) return; const larg = 3 + h * .35, m = caixa(larg, larg, h, larg / 2, x < 40 ? COR.azul : x < 80 ? GIZ : COR.azul); matP(m); m.rotation.x = -Math.PI / 2; m.position.set(x, h / 2, z); m.userData = {em, h}; pilares.push(m); cena.add(m); });
+  [[17, .5, -4, 2.2, COR.fundo], [25.5, 1.2, -5, 3, COR.fundo], [9, .4, -5, 1.8, COR.fundo], [56, .6, -4.5, 2.6, '#c9d8fb'], [65.5, 1.3, -5, 2, COR.azul], [99.5, .6, -4.5, 2.4, GIZ], [108.5, 1.2, -5, 2, '#c9d8fb']].forEach(([x, h, z, l, c]) => { const m = matP(caixa(l, l, h, l / 2, c)); m.rotation.x = -Math.PI / 2; m.position.set(x, h / 2, z); m.userData = {em:-9, h}; pilares.push(m); cena.add(m); });
   const levaBola = s => { let i = CAM.findIndex(k => s < k[0]); if (i < 0) i = CAM.length; const a = CAM[Math.max(0, i - 1)], b = CAM[Math.min(CAM.length - 1, i)], u = a === b ? 1 : seg(s, a[0], b[0]);
     const y = a[2] + (b[2] - a[2]) * u + b[4] * 4 * u * (1 - u), toca = b[4] || a[4] ? Math.max(0, 1 - Math.min(u, 1 - u) * 14) : 0, q = 1 - .16 * toca * (b[4] ? 1 : 0);
     bola.position.set(a[1] + (b[1] - a[1]) * u, y - R * (1 - q), a[3] + (b[3] - a[3]) * u); bola.scale.set(2 - q, q, 2 - q); };
@@ -107,8 +143,8 @@ function criaMundo(cv) {
       const pw = retrato ? (centro ? .9 : 1.02) : centro ? .72 : .94 - .4 * Math.abs(lado), ph = retrato ? (centro ? .4 : H < 780 ? (ato ? .37 : .41) : ato ? .43 : .46) : centro ? .56 : .82, d = Math.max(w / (f * cam.aspect * pw), h / (f * ph));
       const a = giro + mx * .07, b = Math.max(.015, inc + my * .04); cam.position.set(x + Math.sin(a) * Math.cos(b) * d, y + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); cam.lookAt(x, y, 0);
       const ox = retrato ? 0 : lado * .225, oy = retrato ? (centro ? (ato ? -.08 : .1) : H < 780 ? .165 : .12) : centro ? -.13 : -.01; cam.setViewOffset(W, H, -ox * W, -oy * H, W, H); cam.updateMatrixWorld();
-      frente.target.position.set(x, 2, 0); frente.position.set(x + 5, 6, 30); luz.target.position.set(x, 2, 0); luz.position.set(x - 9, 22, 15);
       if (ato === 1) cena.background.copy(cSol); else if (ato === 2) cena.background.copy(cMar); else { let i = FUNDO.findIndex(k => s < k[0]); if (i < 1) i = i < 0 ? FUNDO.length - 1 : 1; cena.background.lerpColors(FUNDO[i - 1][1], FUNDO[i][1], suave(seg(s, FUNDO[i - 1][0], FUNDO[i][0]))); }
+      ilumina(x, cena.background, d);
 
       L1.visible = s < 1.6; levaBola(s); for (const p of pilares) { const k = Math.max(0, 1 - Math.abs(s - p.userData.em) / .07); const px = p.position.x, fora = px < 40 ? suave(seg(s, 1.4, 1.75)) : px < 80 ? 1 - suave(seg(s, 2.5, 2.8)) * (1 - suave(seg(s, 3.31, 3.5))) : 1 - suave(seg(s, 4.4, 4.68)) * (1 - suave(seg(s, 5.18, 5.45))); p.visible = fora < .99 && ato === 0; p.position.y = p.userData.h / 2 - k * .3 - fora * (p.userData.h + .3); p.userData.k = k; } { const p = pilares.find(q => q.userData.k > 0); if (p) bola.position.y -= p.userData.k * .3; } bola.visible = ato === 0; L2.visible = bola2.visible = ato === 2;
       site.visible = s > .7 && s < 3.4; const m = seg(s, 1.5, 2.12);

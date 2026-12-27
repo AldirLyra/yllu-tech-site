@@ -2,7 +2,7 @@
 const TEMPO = 7;
 
 function criaCenas(cv) {
-  const {T, rend, cena, cam, luz, frente, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula} = oficina(cv, {alfa:true, sombra:1024});
+  const {T, rend, cena, cam, ilumina, mat, sombra, forma, caixa, face, pinta, letra, cheio, pilula} = oficina(cv, {alfa:true, sombra:1024});
   let sem = 23; const rnd = () => (sem = sem * 16807 % 2147483647) / 2147483647;
   const R = .62, grupos = Array.from({length:4}, () => { const g = new T.Group(); g.visible = false; cena.add(g); return g; });
   const mostra = (g, k) => { g.visible = k > .01; g.scale.setScalar(Math.max(.01, k)); };
@@ -26,7 +26,7 @@ function criaCenas(cv) {
 
   /* 2. Meu anúncio passa batido */
   const est = new T.Group(); est.position.set(0, 5.45, 0); grupos[1].add(est);
-  { const s = forma(8.6, 7.4, .7); s.holes.push(new T.Path(forma(7.8, 6.6, .45).getPoints(10).reverse())); const g = new T.ExtrudeGeometry(s, {depth:.5, bevelSize:.06, bevelThickness:.06, bevelSegments:3, curveSegments:10}); g.translate(0, 0, -.25); est.add(sombra(new T.Mesh(g, mat(COR.w)))); }
+  { const s = forma(8.6, 7.4, .7); s.holes.push(new T.Path(forma(7.8, 6.6, .45).getPoints(10).reverse())); const g = new T.ExtrudeGeometry(s, {depth:.5, bevelSize:.06, bevelThickness:.06, bevelSegments:3, curveSegments:10}); g.translate(0, 0, -.25); est.add(sombra(new T.Mesh(alisa(g), mat(COR.w)))); }
   const ceu = face(8, 6.8, .5, pinta(8, 6.8, x => { const g = x.createLinearGradient(0, 0, 0, 6.8); g.addColorStop(0, COR.fundo); g.addColorStop(1, COR.azul); x.fillStyle = g; x.fillRect(0, 0, 8, 6.8); x.fillStyle = COR.w; for (let i = 0; i < 70; i++) { x.beginPath(); x.arc(rnd() * 8, rnd() * 6.8, .014 + rnd() * .03, 0, 7); x.fill(); } }), 0); ceu.position.z = -.4; est.add(ceu);
   const lua = sombra(new T.Mesh(new T.SphereGeometry(1.7, 40, 28), mat('#a9bdf0', .95))); est.add(lua);
   [[.5, 1, 1.25, .34], [-.7, .75, 1.4, .24], [.05, .1, 1.72, .3], [-1.1, -.1, 1.33, .2], [1.15, .1, 1.3, .22]].forEach(([x, y, z, r]) => { const c = new T.Mesh(new T.SphereGeometry(r, 18, 12), mat('#6f8bd8', 1)); c.position.set(x, y, z).setLength(1.7 - r * .55); lua.add(c); });
@@ -71,12 +71,12 @@ function criaCenas(cv) {
   const pulaSuave = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 1.7 * (k - 1) ** 3 + .7 * (k - 1) ** 2;
   /* câmera: [altura do alvo, largura, altura do quadro, giro inicial, giro final, inclinação, inclinação antes de resolver] */
   const cenas = [c1, c2, c3, c4], VER = [[3.7, 12.6, 12, -.38, .3, .2], [5.3, 10.4, 12, .34, -.24, .07], [1.7, 13.4, 9.6, -.25, .2, .5, .95], [4.1, 10, 9.8, -.45, .32, .16]];
-  let W = 1, H = 1;
+  const FUNDOS = [COR.gelo, COR.mar, COR.azul, COR.sol].map(c => new T.Color(c)); let W = 1, H = 1;
   return {
     medir() { W = cv.clientWidth; H = cv.clientHeight; rend.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6)); rend.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); },
     desenha(i, t, mx = 0) {
       const [y, w, h, a0, a1, inc1, inc0 = inc1] = VER[i], inc = leva(inc0, inc1, suave(seg(t, 1.8, 3.2))), f = 2 * Math.tan(14 * Math.PI / 180), a = leva(a0, a1, 1 - (1 - seg(t, 0, TEMPO)) ** 1.6) + mx * .12, d = Math.max(w / (f * cam.aspect), h * 1.13 / f) * (1.06 - .06 * sai(seg(t, 0, TEMPO)));
-      cam.position.set(Math.sin(a) * Math.cos(inc) * d, y + Math.sin(inc) * d, Math.cos(a) * Math.cos(inc) * d); cam.lookAt(0, y, 0); luz.target.position.set(0, 2, 0); luz.position.set(-9, 22, 15); frente.position.set(5, 6, 30);
+      cam.position.set(Math.sin(a) * Math.cos(inc) * d, y + Math.sin(inc) * d, Math.cos(a) * Math.cos(inc) * d); cam.lookAt(0, y, 0); ilumina(0, FUNDOS[i], d, Math.min(17, f * d * cam.aspect * .94)); /* a mancha cabe inteira no quadro, que é transparente */
       grupos.forEach((g, n) => { g.visible = n === i; }); grupos[i].scale.setScalar(Math.max(.01, leva(.55, 1, pula(seg(t, 0, .5))))); bola.material.color.set(i === 3 ? COR.azul : COR.sol); cenas[i](t); rend.render(cena, cam);
     }
   };
