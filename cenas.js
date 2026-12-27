@@ -80,7 +80,7 @@ function criaCenas(cv) {
   return {
     medir() { W = cv.clientWidth; H = cv.clientHeight; rend.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6)); rend.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); },
     desenha(i, t, mx = 0) {
-      const [y, w, h, a0, a1, inc] = VER[i], f = 2 * Math.tan(14 * Math.PI / 180), a = leva(a0, a1, 1 - (1 - seg(t, 0, TEMPO)) ** 1.6) + mx * .12, d = Math.max(w / (f * cam.aspect), h / f) * (1.06 - .06 * sai(seg(t, 0, TEMPO)));
+      const [y, w, h, a0, a1, inc] = VER[i], f = 2 * Math.tan(14 * Math.PI / 180), a = leva(a0, a1, 1 - (1 - seg(t, 0, TEMPO)) ** 1.6) + mx * .12, d = Math.max(w / (f * cam.aspect), h * 1.13 / f) * (1.06 - .06 * sai(seg(t, 0, TEMPO)));
       cam.position.set(Math.sin(a) * Math.cos(inc) * d, y + Math.sin(inc) * d, Math.cos(a) * Math.cos(inc) * d); cam.lookAt(0, y, 0); luz.target.position.set(0, 2, 0); luz.position.set(-9, 22, 15); frente.position.set(5, 6, 30);
       grupos.forEach((g, n) => { g.visible = n === i; }); grupos[i].scale.setScalar(Math.max(.01, leva(.55, 1, pula(seg(t, 0, .5))))); bola.material.color.set(i === 2 ? COR.azul : COR.sol); cenas[i](t); rend.render(cena, cam);
     }

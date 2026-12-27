@@ -56,35 +56,31 @@ const passeia = () => {
 };
 addEventListener('scroll', () => requestAnimationFrame(passeia), {passive:true}); passeia();
 
-/* ---- dores: a cena 3D conta o problema e a solução, depois passa para a próxima ---- */
-const dores = $('.dores'), dorB = $$('.lista h3 button'), bola = $('.bola'), ptos = $$('.pts i'), curas = $$('.cura'); let dor = -1, cenas = null, desde = 0, mao = false, naTela = false, mdx = 0;
-const estreito = matchMedia('(max-width:820px),(orientation:portrait)');
-const ajeita = () => { const b = dorB[Math.max(0, dor)], c = getComputedStyle(b); bola.style.transform = `translateY(${b.offsetTop + parseFloat(c.paddingTop) + parseFloat(c.lineHeight) / 2}px)`; };
-dorB.forEach(b => { b.innerHTML = b.textContent.split(' ').map(p => `<span class="pl">${p}</span>`).join(' '); });
+/* ---- dores: a rolagem troca a dor, e a cena toca sozinha (problema, depois solução) ---- */
+const dores = $('.dores'), passa = $('.passa'), passos = $$('.lista li'), ptos = $$('.pts button'); let dor = -1, cenas = null, desde = 0, naTela = false, mdx = 0, gx = 0;
+const RESOLVE = 2; /* segundos até o serviço tomar o lugar da frase */
+$$('.lista h3').forEach(b => { b.innerHTML = b.textContent.split(' ').map(p => `<span class="pl"><span>${p}</span></span>`).join(' '); });
 const abreDor = i => {
-  i = (i + dorB.length) % dorB.length; if (i === dor) { desde = performance.now(); return; } const antesDe = dor; dor = i; desde = performance.now(); dores.dataset.cor = i;
-  dorB.forEach((b, n) => { const s = n === i; b.setAttribute('aria-expanded', s); b.closest('li').classList.toggle('on', s); curas[n].classList.toggle('on', s); ptos[n].classList.toggle('on', s); });
-  ajeita(); bola.classList.remove('pula'); void bola.offsetWidth; bola.classList.add('pula');
-  if (antesDe >= 0 && !REDUZ) dorB[i].querySelectorAll('.pl').forEach((p, n) => p.animate([{transform:'translateY(.7em) rotate(6deg)', opacity:0}, {transform:'translateY(-.08em)', opacity:1, offset:.7}, {transform:'none', opacity:1}], {duration:460, delay:n * 45, easing:'cubic-bezier(.2,.8,.2,1)', fill:'backwards'}));
+  if (i === dor) return; dor = i; desde = performance.now(); dores.dataset.cor = i;
+  passos.forEach((l, n) => { l.classList.toggle('on', n === i); l.classList.remove('ok'); }); ptos.forEach((b, n) => n === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+  const h = passos[i].querySelector('h3'); passos[i].style.setProperty('--ph', h.offsetHeight + 'px'); if (REDUZ) { passos[i].classList.add('ok'); return; }
+  h.querySelectorAll('.pl>span').forEach((p, n) => p.animate([{transform:'translateY(115%) rotate(8deg)'}, {transform:'translateY(-4%)', offset:.75}, {transform:'none'}], {duration:520, delay:80 + n * 60, easing:'cubic-bezier(.2,.8,.2,1)', fill:'backwards'}));
 };
-const escolhe = i => { mao = true; abreDor(i); };
-dorB.forEach((b, i) => { b.onclick = () => escolhe(i); });
-$$('[data-passo]').forEach(b => { b.onclick = () => escolhe(dor + +b.dataset.passo); });
-{ let x0 = null, y0 = 0; const p = $('.palco'); p.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true}); p.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - y0) * 1.4) escolhe(dor + (dx < 0 ? 1 : -1)); }, {passive:true});
-  if (matchMedia('(hover:hover)').matches && !REDUZ) dores.addEventListener('pointermove', e => { mdx = e.clientX / innerWidth * 2 - 1; }); }
-abreDor(0); new ResizeObserver(ajeita).observe($('.lista'));
-let gx = 0;
+const qualDor = () => { const passo = (passa.offsetHeight - innerHeight) / passos.length; return Math.max(0, Math.min(passos.length - 1, Math.floor(-passa.getBoundingClientRect().top / passo))); };
+ptos.forEach((b, i) => { b.onclick = () => { const passo = (passa.offsetHeight - innerHeight) / passos.length; scrollTo({top:scrollY + passa.getBoundingClientRect().top + passo * (i + .3), behavior:'instant'}); }; });
+if (matchMedia('(hover:hover)').matches && !REDUZ) dores.addEventListener('pointermove', e => { mdx = e.clientX / innerWidth * 2 - 1; });
 const rodaCena = t => {
-  if (!naTela) return; requestAnimationFrame(rodaCena); let q = (t - desde) / 1000;
-  if (!REDUZ && !mao && q > TEMPO && !dores.contains(document.activeElement)) { abreDor(dor + 1); q = 0; }
-  gx += (mdx - gx) * .06; cenas.desenha(dor, REDUZ ? 6.2 : mao || q < TEMPO ? q : TEMPO + (q - TEMPO), gx);
+  if (!naTela) return; requestAnimationFrame(rodaCena);
+  const topoP = passa.getBoundingClientRect().top; if (topoP < innerHeight * .4) abreDor(qualDor()); else if (dor > 0) abreDor(0); if (dor < 0) return;
+  const q = (performance.now() - desde) / 1000; if (q > RESOLVE) passos[dor].classList.add('ok');
+  gx += (mdx - gx) * .06; if (cenas) cenas.desenha(dor, REDUZ ? 6.2 : q, gx);
 };
 const chegou = new IntersectionObserver(([e]) => {
   if (!e.isIntersecting) { naTela = false; return; }
-  if (!cenas) { try { cenas = criaCenas($('#cenas')); cenas.medir(); addEventListener('resize', () => cenas.medir()); } catch (x) { document.documentElement.classList.add('sem3d'); console.warn('Sem 3D na seção de dores', x); chegou.disconnect(); return; } }
-  if (!naTela) { naTela = true; desde = performance.now(); requestAnimationFrame(rodaCena); }
-}, {threshold:.12});
-document.fonts.ready.then(() => chegou.observe(dores));
+  if (!cenas && document.documentElement.classList.contains('on')) { try { cenas = criaCenas($('#cenas')); cenas.medir(); new ResizeObserver(() => cenas.medir()).observe($('#cenas')); } catch (x) { console.warn('Sem 3D na seção de dores', x); } }
+  if (!naTela) { naTela = true; requestAnimationFrame(rodaCena); }
+}, {rootMargin:'20% 0px'});
+document.fonts.ready.then(() => chegou.observe(passa));
 
 /* ---- comercial: toca sem som quando aparece; o botão liga o som desde o começo ---- */
 const filme = $('#filme'), som = $('#som'); let pausou = false;

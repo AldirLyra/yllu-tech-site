@@ -18,7 +18,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23091b47'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fed502'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <a class="skip" href="#solucoes">Pular a animação</a>
@@ -77,27 +77,19 @@
 </section>
 
 <section class="dores" id="solucoes" data-cor="0">
-  <div class="fala">
-    <h2>O que está travando o seu negócio?</h2>
-    <ul class="lista"><li class="bola" aria-hidden="true"><i></i></li>
-      <li><h3><button type="button" aria-expanded="true" aria-controls="cura0">Quase ninguém me encontra.</button></h3></li>
-      <li><h3><button type="button" aria-expanded="false" aria-controls="cura1">Meu anúncio passa batido.</button></h3></li>
-      <li><h3><button type="button" aria-expanded="false" aria-controls="cura2">Chega mensagem e eu não dou conta.</button></h3></li>
-      <li><h3><button type="button" aria-expanded="false" aria-controls="cura3">Vivo copiando dado de um lugar para outro.</button></h3></li>
-      <li><h3><button type="button" aria-expanded="false" aria-controls="cura4">O cliente compra uma vez e some.</button></h3></li>
-      <li><h3><button type="button" aria-expanded="false" aria-controls="cura5">Comecei um sistema com IA e travou.</button></h3></li>
+  <h2>O que está travando o seu negócio?</h2>
+  <div class="passa"><div class="fixo">
+    <canvas id="cenas" aria-hidden="true"></canvas>
+    <ul class="lista">
+      <li><h3>Quase ninguém me encontra.</h3><div class="cura"><p>Tráfego pago</p><a class="btn a" href="#contato" data-quer="Tráfego pago">Quero isso</a></div></li>
+      <li><h3>Meu anúncio passa batido.</h3><div class="cura"><p>Vídeo comercial com IA</p><a class="btn a" href="#contato" data-quer="Vídeo com IA">Quero isso</a></div></li>
+      <li><h3>Chega mensagem e eu não dou conta.</h3><div class="cura"><p>Atendimento com IA</p><a class="btn a" href="#contato" data-quer="Automação com IA">Quero isso</a></div></li>
+      <li><h3>Vivo copiando dado de um lugar para outro.</h3><div class="cura"><p>Sistema sob medida</p><a class="btn a" href="#contato" data-quer="Sistema">Quero isso</a></div></li>
+      <li><h3>O cliente compra uma vez e some.</h3><div class="cura"><p>Aplicativo próprio</p><a class="btn a" href="#contato" data-quer="App">Quero isso</a></div></li>
+      <li><h3>Comecei um sistema com IA e travou.</h3><div class="cura"><p>Conserto de sistema</p><a class="btn a" href="#contato" data-quer="Conserto de sistema">Quero isso</a></div></li>
     </ul>
-    <div class="passos"><button type="button" class="seta" data-passo="-1" aria-label="Dor anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg></button><div class="pts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><button type="button" class="seta" data-passo="1" aria-label="Próxima dor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 6.5 7-6.5 7"/></svg></button></div>
-  </div>
-  <div class="palco"><canvas id="cenas" aria-hidden="true"></canvas></div>
-  <div class="curas">
-      <div class="cura" id="cura0"><p>A gente coloca seu negócio na frente de quem já está procurando.</p><ul><li><b>Tráfego pago</b><span>Anúncios no Google, no Instagram e no Facebook</span></li><li><b>Página de venda</b><span>Feita para o clique virar conversa</span></li><li><b>Perfil no Google</b><span>Endereço, fotos e horário em ordem</span></li></ul><a class="btn a" href="#contato" data-quer="Tráfego pago,Site">Quero resolver isso</a></div>
-      <div class="cura" id="cura1"><p>Um comercial com a cara da sua marca, sem precisar montar um set de filmagem.</p><ul><li><b>Vídeo comercial com IA</b><span>Da ideia ao vídeo pronto para anunciar</span></li><li><b>Variações para testar</b><span>Outras aberturas, textos e formatos</span></li><li><b>Imagens para campanha</b><span>Seu produto em cenários novos</span></li></ul><a class="btn a" href="#contato" data-quer="Vídeo com IA">Quero resolver isso</a></div>
-      <div class="cura" id="cura2"><p>O cliente recebe resposta na hora, e você entra só quando precisa.</p><ul><li><b>Atendimento no WhatsApp com IA</b><span>Tira dúvidas e passa a conversa para você</span></li><li><b>Agendamento automático</b><span>O cliente escolhe o horário sozinho</span></li><li><b>Lembretes e retornos</b><span>Para ninguém ser esquecido</span></li></ul><a class="btn a" href="#contato" data-quer="Automação com IA">Quero resolver isso</a></div>
-      <div class="cura" id="cura3"><p>Você digita uma vez, e a informação aparece onde precisa.</p><ul><li><b>Sistema sob medida</b><span>Do jeito que o seu negócio já funciona</span></li><li><b>Integrações</b><span>Planilha, agenda, pagamento e WhatsApp ligados</span></li><li><b>Painel de números</b><span>Vendas, estoque e caixa na mesma tela</span></li></ul><a class="btn a" href="#contato" data-quer="Sistema">Quero resolver isso</a></div>
-      <div class="cura" id="cura4"><p>Dê a ele um motivo para voltar e um jeito fácil de comprar de novo.</p><ul><li><b>Aplicativo próprio</b><span>Pedido, agenda e avisos no celular do cliente</span></li><li><b>Clube de fidelidade</b><span>Pontos e vantagens para quem volta</span></li><li><b>Pós-venda automático</b><span>A mensagem certa depois da compra</span></li></ul><a class="btn a" href="#contato" data-quer="App">Quero resolver isso</a></div>
-      <div class="cura" id="cura5"><p>Traga o que você já tem. A gente descobre o que dá para aproveitar.</p><ul><li><b>Diagnóstico</b><span>O que funciona, o que falta e o que é risco</span></li><li><b>Correção e segurança</b><span>Erros, acessos e dados dos clientes</span></li><li><b>Cuidado mensal</b><span>Cópias de segurança, ajustes e melhorias</span></li></ul><a class="btn a" href="#contato" data-quer="Conserto de sistema">Quero resolver isso</a></div>
-  </div>
+    <nav class="pts" aria-label="Dores"><button type="button" aria-label="Quase ninguém me encontra."><i></i></button><button type="button" aria-label="Meu anúncio passa batido."><i></i></button><button type="button" aria-label="Chega mensagem e eu não dou conta."><i></i></button><button type="button" aria-label="Vivo copiando dado de um lugar para outro."><i></i></button><button type="button" aria-label="O cliente compra uma vez e some."><i></i></button><button type="button" aria-label="Comecei um sistema com IA e travou."><i></i></button></nav>
+  </div></div>
 </section>
 
 <section class="comercial" id="comercial">
@@ -156,9 +148,9 @@
   <svg viewBox="16 18 524 266" role="img" aria-label="yllu"><use href="#marca"/></svg>
   <nav aria-label="Rodapé"><a href="#solucoes">Serviços</a><a href="#projetos">Projetos</a><a href="#como">Como funciona</a><a href="https://wa.me/5563992411073" target="_blank" rel="noopener">WhatsApp (63) 99241-1073</a><a href="https://www.instagram.com/yllu.tech" target="_blank" rel="noopener">Instagram @yllu.tech</a></nav>
 </footer>
-<script src="three.min.js?v=4"></script>
-<script src="mundo.js?v=4"></script>
-<script src="cenas.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="three.min.js?v=5"></script>
+<script src="mundo.js?v=5"></script>
+<script src="cenas.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
