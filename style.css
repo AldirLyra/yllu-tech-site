@@ -89,6 +89,9 @@ html:not(.on) .say .btn.n{background:var(--sol);color:var(--mar)}
 .tv video{display:block;width:100%;height:100%;object-fit:cover}
 .tv .btn{position:absolute;left:50%;bottom:18px;translate:-50% 0;box-shadow:0 6px 24px rgba(5,16,46,.35)}
 
+/* projetos em 3D: vídeo do outro lado, no azul-marinho do próprio filme */
+.tres{background:var(--mar);grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.tres .tv{order:-1;background:var(--azul)}
+
 .obras{background:var(--w);padding:clamp(80px,10vw,170px) var(--g) clamp(60px,8vw,130px)}
 .obras>h2,.como>h2,.contato h2{font-size:clamp(42px,6.6vw,116px);max-width:11em}
 .pilha{margin-top:clamp(36px,5vw,80px);display:grid;gap:28px}
@@ -147,7 +150,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 28px}footer nav a{padding:12px 0;
   .on .lista li{left:var(--g);right:var(--g);width:auto;top:calc(var(--h) + 18px);translate:none}
   .on .lista h3{font-size:min(13.4vw,8.2svh)}.on .cura p{font-size:min(15vw,9svh);margin-bottom:18px}
   .on #cenas{top:auto;bottom:44px;width:100%;height:min(60svh,125vw)}
-  .comercial{grid-template-columns:minmax(0,1fr)}.tv{height:auto;width:min(100%,380px)}
+  .comercial{grid-template-columns:minmax(0,1fr)}.tv{height:auto;width:min(100%,380px)}.tres .tv{order:0}
 }
 @media(max-width:480px){.como ol{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}

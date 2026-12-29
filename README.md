@@ -10,11 +10,11 @@ HTML, CSS e JavaScript puros, com cenas 3D em three.js. Não tem etapa de build:
 | --- | --- |
 | `index.html` | Textos, seções e ordem da página |
 | `style.css` | Cores, letras e adaptação para celular |
-| `app.js` | Rolagem, troca das dores, comercial e mensagem do WhatsApp |
+| `app.js` | Rolagem, troca das dores, vídeos e mensagem do WhatsApp |
 | `mundo.js` | Luz, sombra e peças em comum (`oficina`), e a cena principal que acompanha a rolagem (`criaMundo`) |
 | `cenas.js` | As quatro cenas da seção "O que está travando o seu negócio?" |
 | `three.lean.js` | three.js r160 só com as partes que o site usa |
-| `font/`, `img/`, `video/` | Fonte Inter Tight, telas dos projetos e o comercial |
+| `font/`, `img/`, `video/` | Fonte Inter Tight, telas dos projetos, o comercial e o vídeo de projetos em 3D |
 | `CNAME` | Endereço do site. Não apagar |
 
 `three.min.js` e as versões `.jpg` das telas dos projetos são de antes e não são mais carregadas. A `img/og.jpg` continua em uso: é a imagem que aparece quando alguém compartilha o link.
@@ -25,7 +25,7 @@ HTML, CSS e JavaScript puros, com cenas 3D em three.js. Não tem etapa de build:
 - **Cores:** estão no começo de `style.css` (`--mar`, `--sol`, `--azul`, `--gelo`) e na constante `COR`, em `mundo.js`. Mude nos dois.
 - **Número do WhatsApp:** constante `WHATSAPP` em `app.js`, mais os links e o texto do número em `index.html` e `app.js`.
 - **Opções de serviço do contato:** lista `OPCOES` em `app.js`.
-- **Depois de mexer em `.css` ou `.js`:** aumente o `?v=9` no `index.html`, para o navegador buscar a versão nova.
+- **Depois de mexer em `.css` ou `.js`:** aumente o `?v=` dos arquivos no `index.html`, para o navegador buscar a versão nova.
 
 ## Ver no computador
 

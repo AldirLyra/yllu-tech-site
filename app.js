@@ -88,14 +88,16 @@ const chegou = new IntersectionObserver(([e]) => {
 }, {rootMargin:'20% 0px'});
 document.fonts.load('800 40px "Inter Tight"').catch(() => {}).then(() => chegou.observe(passa));
 
-/* ---- comercial: toca sem som quando aparece; o botão liga o som desde o começo ---- */
-const filme = $('#filme'), som = $('#som'); let pausou = false;
-new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!REDUZ && !pausou) filme.play().catch(() => {}); } else filme.pause(); }, {threshold:.35}).observe(filme);
-som.onclick = () => { if (filme.muted || filme.paused) { filme.muted = false; filme.currentTime = 0; pausou = false; filme.play(); som.textContent = 'Tirar o som'; } else { filme.muted = true; som.textContent = 'Ouvir com som'; } };
-filme.onclick = () => { if (filme.paused) { pausou = false; filme.play(); } else { pausou = true; filme.pause(); } };
+/* ---- vídeos: tocam sem som quando aparecem; o botão liga o som desde o começo ---- */
+$$('.tv').forEach(tv => {
+  const filme = tv.querySelector('video'), som = tv.querySelector('.som'); let pausou = false;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!REDUZ && !pausou) filme.play().catch(() => {}); } else filme.pause(); }, {threshold:.35}).observe(filme);
+  som.onclick = () => { if (filme.muted || filme.paused) { filme.muted = false; filme.currentTime = 0; pausou = false; filme.play(); som.textContent = 'Tirar o som'; } else { filme.muted = true; som.textContent = 'Ouvir com som'; } };
+  filme.onclick = () => { if (filme.paused) { pausou = false; filme.play(); } else { pausou = true; filme.pause(); } };
+});
 
 /* ---- mensagem ---- */
-const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Tráfego pago', 'anúncios para trazer clientes'], ['Vídeo com IA', 'um vídeo comercial com IA'], ['Evento em 3D', 'meu evento em 3D, com maquete, vídeo e site'], ['Conserto de sistema', 'ajuda com um sistema que já comecei'], ['Ainda não sei', '']], quer = new Set(['Site']); let mexeu = false;
+const OPCOES = [['Site', 'um site'], ['Sistema', 'um sistema'], ['App', 'um app'], ['Automação com IA', 'uma automação com IA'], ['Tráfego pago', 'anúncios para trazer clientes'], ['Vídeo com IA', 'um vídeo comercial com IA'], ['Evento em 3D', 'meu evento em 3D, com maquete, vídeo e site'], ['Projeto 3D', 'um projeto em 3D'], ['Conserto de sistema', 'ajuda com um sistema que já comecei'], ['Ainda não sei', '']], quer = new Set(['Site']); let mexeu = false;
 $('#chips').innerHTML = OPCOES.map(([n]) => `<button type="button" data-n="${n}">${n}</button>`).join('');
 const mensagem = () => { const l = OPCOES.filter(o => quer.has(o[0]) && o[1]).map(o => o[1]), q = l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0]; return `Oi, yllu! ${q ? `Quero ${q}. Podemos conversar?` : 'Quero ajuda para descobrir do que preciso. Podemos conversar?'}`; };
 const pinta = () => { $$('#chips button').forEach(b => b.setAttribute('aria-pressed', quer.has(b.dataset.n))); $('#out').textContent = mensagem(); if (WHATSAPP) $('#abre').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem())}`; };

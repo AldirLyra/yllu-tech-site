@@ -17,14 +17,14 @@
 <meta name="theme-color" content="#091b47">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23091b47'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fed502'/%3E%3C/svg%3E">
 <link rel="preload" href="font/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script>/* já abre no desenho final; só volta ao simples se o 3D falhar */
 const semCena = () => document.documentElement.classList.remove('on', 'espera');
 if (window.WebGLRenderingContext) document.documentElement.classList.add('on', 'espera');</script>
-<script defer src="three.lean.js?v=9" onerror="semCena()"></script>
-<script defer src="mundo.js?v=9" onerror="semCena()"></script>
-<script defer src="cenas.js?v=9"></script>
-<script defer src="app.js?v=9" onerror="semCena()"></script>
+<script defer src="three.lean.js?v=10" onerror="semCena()"></script>
+<script defer src="mundo.js?v=10" onerror="semCena()"></script>
+<script defer src="cenas.js?v=10"></script>
+<script defer src="app.js?v=10" onerror="semCena()"></script>
 </head>
 <body>
 <a class="skip" href="#solucoes">Pular a animação</a>
@@ -99,7 +99,7 @@ if (window.WebGLRenderingContext) document.documentElement.classList.add('on', '
     <p>Este é o nosso. Sem câmera e sem estúdio.</p>
     <a class="btn a" href="#contato" data-quer="Vídeo com IA">Quero o meu</a>
   </div>
-  <div class="tv"><video id="filme" playsinline muted loop preload="none" poster="video/capa.jpg" width="1080" height="1920" aria-label="Comercial da yllu tech, 31 segundos"><source src="video/yllu-tech-comercial.mp4" type="video/mp4"></video><button type="button" class="btn a" id="som">Ouvir com som</button></div>
+  <div class="tv"><video playsinline muted loop preload="none" poster="video/capa.jpg" width="1080" height="1920" aria-label="Comercial da yllu tech, 31 segundos"><source src="video/yllu-tech-comercial.mp4" type="video/mp4"></video><button type="button" class="btn a som">Ouvir com som</button></div>
 </section>
 
 <section class="obras" id="projetos">
@@ -110,6 +110,15 @@ if (window.WebGLRenderingContext) document.documentElement.classList.add('on', '
     <article class="mar"><div><h3>Catálogo Alspider</h3><p>Catálogo interativo</p><a class="btn a" href="https://catalogo.alspiderclub.com.br/" target="_blank" rel="noopener">Abrir o catálogo</a></div><div class="tela"><img loading="lazy" decoding="async" src="img/catalogo.webp" alt="Telas do catálogo Alspider" width="1100" height="2752"></div><img class="cel" loading="lazy" decoding="async" src="img/catalogo-cel.webp" alt="Catálogo Alspider no celular" width="390" height="780"></article>
     <article class="sol"><div><h3>Yllustre Agência</h3><p>Site da produtora</p><a class="btn n" href="https://yllustreagencia.com.br/" target="_blank" rel="noopener">Abrir o site</a></div><div class="tela"><img loading="lazy" decoding="async" src="img/yllustre.webp" alt="Telas do site da Yllustre Agência" width="1100" height="2752"></div><img class="cel" loading="lazy" decoding="async" src="img/yllustre-cel.webp" alt="Site da Yllustre Agência no celular" width="390" height="780"></article>
   </div>
+</section>
+
+<section class="comercial tres" id="projetos3d">
+  <div>
+    <h2>Projetos em 3D</h2>
+    <p>Produtos, eventos, empresas e imóveis.</p>
+    <a class="btn a" href="#contato" data-quer="Projeto 3D">Quero um projeto 3D</a>
+  </div>
+  <div class="tv"><video playsinline muted loop preload="none" poster="video/capa-3d.jpg" width="720" height="1280" aria-label="Comercial de vídeos e projetos em 3D da yllu tech, 18 segundos"><source src="video/projetos-3d.mp4" type="video/mp4"></video><button type="button" class="btn a som">Ouvir com som</button></div>
 </section>
 
 <section class="como" id="como">
